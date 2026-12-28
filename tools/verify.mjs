@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,111 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A)-class AE region-locked ar + en languages, complete labels and primary language fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['ar', 'en']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text(?:-[a-z]+)?="([^"]+)"/g)) {
+      assert.ok(t[field], lang + ' missing ' + field);
+    }
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['ar-AE', 'en-US']), 'ar');
+  assert.equal(detectLanguage(['en-GB', 'ar']), 'en');
+  assert.equal(detectLanguage(['pl-PL', 'ar-AE']), 'en');
+  assert.equal(detectLanguage(['zh-TW', 'ar']), 'en');
+  assert.equal(detectLanguage([], 'ar-SA'), 'ar');
+});
+
+test('LAW_META, reviewDue banner trigger, and UAE Decree-Law 33/2021 calculation accuracy', () => {
+  assert.equal(calc.LAW_META.region, 'AE');
+  assert.ok(calc.LAW_META.taxYear && calc.LAW_META.effectiveFrom && calc.LAW_META.reviewDue);
+  assert.ok(calc.LAW_META.authority && calc.LAW_META.officialUrl.startsWith('https://'));
+  assert.equal(calc.isLawReviewDue(new Date('2026-12-28T00:00:00Z')), false);
+  assert.equal(calc.isLawReviewDue(new Date('2028-01-01T00:00:00Z')), true);
+
+  const page = read('index.html');
+  assert.match(page, /data-region="AE"/);
+  assert.match(page, /id="lawReviewWarn"/);
+  assert.doesNotMatch(page.match(/<header\b[\s\S]*?<\/header>/)[0], /id="language"/);
+
+  // Under 1 year (364 net days): ineligible
+  const under1 = calc.calculateEos({
+    basicSalaryAed: 12000,
+    allowancesAed: 0,
+    startDate: '2025-01-01',
+    endDate: '2025-12-30',
+    unpaidLeaveDays: 0
+  });
+  assert.equal(under1.grossDays, 364);
+  assert.equal(under1.eligible, false);
+  assert.equal(under1.netPayableFils, 0);
+
+  // Unpaid leave reduces net days below 365 -> ineligible
+  const unpaidDrop = calc.calculateEos({
+    basicSalaryAed: 12000,
+    allowancesAed: 0,
+    startDate: '2025-01-01',
+    endDate: '2025-12-31',
+    unpaidLeaveDays: 5
+  });
+  assert.equal(unpaidDrop.grossDays, 365);
+  assert.equal(unpaidDrop.netDays, 360);
+  assert.equal(unpaidDrop.eligible, false);
+  assert.equal(unpaidDrop.netPayableFils, 0);
+
+  // Exact 1 year (365 days) -> 21 days basic salary
+  const exact1 = calc.calculateEos({
+    basicSalaryAed: 15000,
+    allowancesAed: 0,
+    startDate: '2025-01-01',
+    endDate: '2025-12-31',
+    unpaidLeaveDays: 0
+  });
+  assert.equal(exact1.eligible, true);
+  assert.equal(exact1.netDays, 365);
+  assert.equal(exact1.tier1GratuityDays, 21);
+  assert.equal(exact1.tier2GratuityDays, 0);
+  assert.equal(exact1.netPayableFils, 1_050_000); // 15000 * 21 / 30 = 10,500 AED
+
+  // Exact 7 years (7 * 365 = 2555 days) -> 5*21 + 2*30 = 165 days; tier1 + tier2 === uncappedFils
+  const start7 = '2019-01-01';
+  const end7 = calc.addDaysUtcIso(start7, 7 * 365 - 1);
+  const res7 = calc.calculateEos({
+    basicSalaryAed: 9000,
+    allowancesAed: 3000,
+    startDate: start7,
+    endDate: end7,
+    unpaidLeaveDays: 0
+  });
+  assert.equal(res7.netDays, 2555);
+  assert.equal(res7.tier1Fils + res7.tier2Fils, res7.uncappedFils);
+  assert.equal(res7.netPayableFils, 4_950_000); // 9000 * 165 / 30 = 49,500 AED
+
+  // Zero-drift integer fils conservation on irregular days & 2-year cap + Art. 51(7) deductions
+  const resCap = calc.calculateEos({
+    basicSalaryAed: 20000,
+    allowancesAed: 0,
+    startDate: '1995-01-01',
+    endDate: '2025-06-15',
+    unpaidLeaveDays: 13,
+    deductionsAed: 5000
+  });
+  assert.equal(resCap.tier1Fils + resCap.tier2Fils, resCap.uncappedFils);
+  assert.equal(resCap.capped, true);
+  assert.equal(resCap.capFils, 48_000_000); // 20,000 * 24 = 480,000 AED
+  assert.equal(resCap.cappedFils, 48_000_000);
+  assert.equal(resCap.netPayableFils, 47_500_000); // minus 5,000 AED deduction
+
+  // Invalid date order & non-numeric boundaries
+  const invalid = calc.calculateEos({
+    basicSalaryAed: 10000,
+    startDate: '2026-05-01',
+    endDate: '2026-04-01'
+  });
+  assert.equal(invalid.eligible, false);
+  assert.equal(invalid.status, 'invalid_dates');
+  assert.equal(calc.parseIsoDateUtc('2025-02-30'), null);
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +202,10 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
+  assert.equal(messages.en.checkUpdate, 'Check for updates and install');
+  assert.ok(messages.ar.checkUpdate.trim().length > 0);
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
+  assert.match(messages.ar.fixedVersion, /HTML/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -202,11 +298,8 @@ test('reserve extra space below the top inset', () => {
 
 test('localized public directory names', t => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.equal(Object.keys(names).length, 18);
+  validateDirectoryNames(names, 'ae-gratuity-eos');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{
@@ -230,7 +323,7 @@ test('browser launches advance independently from installed windows, including o
     events.fetch({request:{url:scope+search,mode:'navigate',method:'GET'},respondWith(p){result=p;}});
     return (await result).text();
   }
-  assert.match(await open('?lang=ja'),/navigator.standalone/);
+  assert.match(await open('?lang=ar'),/navigator.standalone/);
   assert.match(await open('?__launch=installed'),/__assets=installed.*1$/);
   assert.equal(checks,0);
   assert.match(await open('?__launch=browser'),/__assets=browser.*2$/);

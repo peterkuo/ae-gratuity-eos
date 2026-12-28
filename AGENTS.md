@@ -22,4 +22,10 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- **地區與法規分類**：**(A) 類硬法規地區限定 App**，ISO 3166-1 alpha-2 `data-region="AE"`（United Arab Emirates）。
+- **核心法規依據**：UAE Federal Decree-Law No. 33 of 2021 (Article 51) & Cabinet Resolution No. 1 of 2022（私營部門全職員工離職酬金 EOS Gratuity）：
+  - 連續服務滿 1 年（365 淨天數）以上適用；無薪假天數不計入年資（Art. 51(4)）。
+  - 前 5 年每年 21 天基本薪資、滿 5 年後每年 30 天基本薪資（依 365 天/年按日比例計算，日薪 = 月基本薪資 ÷ 30）。
+  - 總酬金上限為 2 年總薪資（`24 × (Basic + Fixed Allowances)`，Art. 51(6)）；依法抵銷貸款/未清償款項（Art. 51(7)）置於可摺疊進階區。
+- **語系規則（R127）**：Beta 期豁免採雙語 `['ar', 'en']`（完整 RTL 阿拉伯文支援），`#language` 收折於「？」彈窗頂端；摘除 `Beta` 轉正式版時須補齊全 18 語 UI。
+- **核心引擎與防護**：純運算邏輯置於 `calc.js`，一律採整數 fils（`1 AED = 100 fils`）與 `Date.UTC()` 運算，並導出標準 `LAW_META`；`reviewDue` 逾期顯示低調黃條但保持開放試算。

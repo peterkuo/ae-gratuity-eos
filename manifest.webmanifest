@@ -1,6 +1,6 @@
 {
-  "name": "ae-gratuity-eos",
-  "short_name": "ae-gratuity-eos",
+  "name": "UAE End of Service Gratuity",
+  "short_name": "UAE EOS Gratuity",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

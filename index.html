@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="AE">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="ae-gratuity-eos — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Calculate UAE End of Service (EOS) Gratuity under Federal Decree-Law No. 33/2021 (21 days/yr years 1–5, 30 days/yr years 5+, 2-year total wage cap). Full English &amp; Arabic RTL, 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ae-gratuity-eos">
-  <meta property="og:description" content="ae-gratuity-eos — a simple offline counter for phones, tablets and desktops.">
-  <title>ae-gratuity-eos</title>
+  <meta property="og:title" content="UAE End of Service Gratuity">
+  <meta property="og:description" content="UAE Federal Decree-Law No. 33/2021 EOS Gratuity calculator (21 &amp; 30 days/yr, 2-year cap) in English &amp; Arabic RTL. 100% offline.">
+  <title>UAE End of Service Gratuity</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,29 +25,258 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">ae-gratuity-eos</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main data-region="AE">
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2.5"></rect>
+          <path d="M8 8.5h8M8 12.5h5M8 16.5h8"></path>
+        </svg>
+        <strong data-text="appTitle">UAE EOS Gratuity</strong>
+        <span class="region-badge" data-text="regionBadge">UAE Only</span>
+        <small class="meta-ver" dir="ltr"><span id="version"></span><span>· Beta</span><span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Settings" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewWarn" class="law-warn" role="status" hidden>
+      <svg class="warn-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 9v4M12 17h.01"></path>
+        <path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>
+      </svg>
+      <span id="lawReviewWarnText"></span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabCalc">Calculator</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Breakdown &amp; Print</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelInputs" class="left-col panel is-active" aria-labelledby="tabCalc">
+        <div class="card form-card">
+          <h2 class="section-heading" data-text="salarySection">1. Monthly Salary (AED)</h2>
+          <div class="field-group">
+            <label class="field" for="basicSalaryInput">
+              <span data-text="basicSalaryLabel">Monthly Basic Salary (AED)</span>
+              <div class="input-box">
+                <input id="basicSalaryInput" type="number" inputmode="decimal" min="0" max="10000000" step="100" size="1" dir="ltr" value="15000">
+                <span class="unit-tag" dir="ltr">AED</span>
+              </div>
+            </label>
+            <p class="field-hint" data-text="basicSalaryHint">Used for the daily basic wage (Basic ÷ 30). Excludes housing, transport, and variable allowances.</p>
+            <div class="chip-row" role="group" aria-label="Salary presets">
+              <button type="button" class="chip-btn" data-salary="5000" dir="ltr">5,000</button>
+              <button type="button" class="chip-btn" data-salary="10000" dir="ltr">10,000</button>
+              <button type="button" class="chip-btn" data-salary="15000" dir="ltr">15,000</button>
+              <button type="button" class="chip-btn" data-salary="30000" dir="ltr">30,000</button>
+            </div>
+          </div>
+
+          <h2 class="section-heading" data-text="serviceSection">2. Continuous Service Period</h2>
+          <div class="date-grid">
+            <label class="field" for="startDateInput">
+              <span data-text="startDateLabel">Start Date</span>
+              <div class="input-box">
+                <input id="startDateInput" type="date" size="1" dir="ltr" value="2020-03-01">
+              </div>
+            </label>
+            <label class="field" for="endDateInput">
+              <span data-text="endDateLabel">Last Working Day</span>
+              <div class="input-box">
+                <input id="endDateInput" type="date" size="1" dir="ltr" value="2026-12-28">
+              </div>
+            </label>
+          </div>
+
+          <div class="tenure-bar">
+            <span class="tenure-label" data-text="tenureSummary">Net Service</span>
+            <strong id="tenureValue" class="tabular" dir="auto">6 yrs 9 mos · 2,494 days</strong>
+          </div>
+
+          <div class="chip-row" role="group" aria-label="Tenure presets">
+            <button type="button" class="chip-btn" data-tenure="1.5" data-text="preset18m">1.5 yrs</button>
+            <button type="button" class="chip-btn" data-tenure="3" data-text="preset3y">3 yrs</button>
+            <button type="button" class="chip-btn" data-tenure="6.5" data-text="preset6y">6.5 yrs</button>
+            <button type="button" class="chip-btn" data-tenure="26" data-text="preset26y">26 yrs (Cap)</button>
+          </div>
+
+          <details id="advancedDetails" class="adv-details">
+            <summary data-text="advancedSummary">Optional Law Adjustments (Unpaid Leave, 2-Yr Cap Allowances, Art. 51(7) Deductions)</summary>
+            <div class="field-group adv-fields">
+              <label class="field" for="unpaidLeaveInput">
+                <span data-text="unpaidLeaveLabel">Unpaid Leave Days (Art. 51(4))</span>
+                <div class="input-box">
+                  <input id="unpaidLeaveInput" type="number" inputmode="numeric" min="0" max="36500" step="1" size="1" dir="ltr" value="0">
+                  <span class="unit-tag" data-text="daysUnit">days</span>
+                </div>
+              </label>
+
+              <label class="field" for="allowancesInput">
+                <span data-text="allowancesLabel">Monthly Fixed Allowances for 2-Yr Cap (AED)</span>
+                <div class="input-box">
+                  <input id="allowancesInput" type="number" inputmode="decimal" min="0" max="10000000" step="100" size="1" dir="ltr" value="0">
+                  <span class="unit-tag" dir="ltr">AED</span>
+                </div>
+              </label>
+              <p class="field-hint" data-text="allowancesHint">Art. 51(6) caps total gratuity at 2 years of Total Wage (Basic + Allowances). Leave 0 if using Basic Salary only.</p>
+
+              <label class="field" for="deductionsInput">
+                <span data-text="deductionsLabel">Lawful Deductions / Unpaid Loans (AED, Art. 51(7))</span>
+                <div class="input-box">
+                  <input id="deductionsInput" type="number" inputmode="decimal" min="0" max="10000000" step="50" size="1" dir="ltr" value="0">
+                  <span class="unit-tag" dir="ltr">AED</span>
+                </div>
+              </label>
+            </div>
+          </details>
+
+          <div class="input-actions">
+            <button id="sampleBtn" type="button" class="btn-secondary" data-text="loadSample">Load sample</button>
+            <button id="resetBtn" type="button" class="btn-ghost-danger" data-text="resetInputs">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="right-col">
+        <section id="heroCard" class="card hero-card" aria-live="polite">
+          <div class="hero-top">
+            <span class="hero-label" data-text="heroTitle">Net End of Service Gratuity</span>
+            <span id="statusBadge" class="status-badge is-ok" data-text="badgeEligibleTier2">Eligible · 21 + 30 days/yr</span>
+          </div>
+          <div class="hero-amount-wrap">
+            <output id="heroOutput" class="hero-output tabular" dir="ltr">93,750.00 AED</output>
+          </div>
+          <p id="heroSub" class="hero-sub"></p>
+          <div class="hero-actions">
+            <button id="shareBtn" type="button" class="btn-primary" data-role="share">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"></path>
+              </svg>
+              <span data-text="share">Share summary</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9V2h12v7"></path>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              <span data-text="printBtn">Print / A4 PDF</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="panelBreakdown" class="panel" aria-labelledby="tabBreakdown">
+          <article id="statementCard" class="card statement-card">
+            <div class="print-only-head">
+              <h1 data-text="printHeading">UAE End of Service Gratuity Statement</h1>
+              <p data-text="printSubtitle">UAE Federal Decree-Law No. 33 of 2021 (Article 51) · Private Sector</p>
+              <div id="printMetaLine" class="print-meta-line tabular" dir="ltr"></div>
+            </div>
+
+            <div class="breakdown-head">
+              <h2 class="section-heading" data-text="breakdownTitle">Statutory Calculation Breakdown</h2>
+              <span class="law-ref" data-text="lawRef">Art. 51 · Law 33/2021</span>
+            </div>
+
+            <dl class="breakdown-dl tabular">
+              <div class="bd-row">
+                <dt data-text="rowDailyBasic">Daily Basic Wage (Basic ÷ 30)</dt>
+                <dd id="valDailyBasic" dir="ltr">500.00 AED</dd>
+              </div>
+              <div class="bd-row">
+                <dt data-text="rowNetService">Net Continuous Service</dt>
+                <dd id="valNetService" dir="auto">6.833 yrs (2,494 d)</dd>
+              </div>
+              <div class="bd-row">
+                <dt>
+                  <span data-text="rowTier1">Years 1–5 (21 days / yr)</span>
+                  <small id="formulaTier1" class="row-formula" dir="auto"></small>
+                </dt>
+                <dd id="valTier1" dir="ltr">52,500.00 AED</dd>
+              </div>
+              <div class="bd-row">
+                <dt>
+                  <span data-text="rowTier2">Years 5+ (30 days / yr, pro-rated)</span>
+                  <small id="formulaTier2" class="row-formula" dir="auto"></small>
+                </dt>
+                <dd id="valTier2" dir="ltr">27,493.15 AED</dd>
+              </div>
+              <div class="bd-row bd-sub">
+                <dt data-text="rowUncapped">Gross Gratuity (Before Cap)</dt>
+                <dd id="valUncapped" dir="ltr">79,993.15 AED</dd>
+              </div>
+              <div class="bd-row">
+                <dt data-text="rowCapLimit">Statutory 2-Year Wage Cap (24 × Total Wage)</dt>
+                <dd id="valCapLimit" dir="ltr">480,000.00 AED</dd>
+              </div>
+              <div id="rowCapTrimmedWrap" class="bd-row bd-warn" hidden>
+                <dt data-text="rowCapTrimmed">2-Year Cap Adjustment (Art. 51(6))</dt>
+                <dd id="valCapTrimmed" dir="ltr">-0.00 AED</dd>
+              </div>
+              <div id="rowDeductionsWrap" class="bd-row bd-warn" hidden>
+                <dt data-text="rowDeductions">Lawful Deductions (Art. 51(7))</dt>
+                <dd id="valDeductions" dir="ltr">-0.00 AED</dd>
+              </div>
+              <div class="bd-row bd-total">
+                <dt data-text="rowNetPayable">Net Gratuity Payable</dt>
+                <dd id="valNetPayable" dir="ltr">79,993.15 AED</dd>
+              </div>
+            </dl>
+
+            <div class="cap-meter-box">
+              <div class="cap-meter-top">
+                <span data-text="capMeterTitle">2-Year Statutory Wage Cap Usage</span>
+                <strong id="capPctLabel" class="tabular" dir="ltr">16.7%</strong>
+              </div>
+              <div class="cap-track" aria-hidden="true">
+                <div id="capFill" class="cap-fill"></div>
+              </div>
+            </div>
+
+            <p class="resignation-note" data-text="resignationNote"></p>
+
+            <div class="print-signatures">
+              <div class="sign-box">
+                <div class="sign-line"></div>
+                <span data-text="signEmployee">Employee Signature / Date</span>
+              </div>
+              <div class="sign-box">
+                <div class="sign-line"></div>
+                <span data-text="signEmployer">Employer / HR Verification</span>
+              </div>
+            </div>
+
+            <p class="disclaimer" data-text="disclaimer"></p>
+          </article>
+        </section>
+      </div>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <div class="guide-rules">
+      <h3 data-text="guideRulesTitle">UAE EOS Rules (Art. 51)</h3>
+      <p data-text-html="guideRules1"></p>
+      <p data-text-html="guideRules2"></p>
+      <p data-text-html="guideRules3"></p>
+      <p class="official-ref"><span data-text="officialLinkLabel">MoHRE Official Laws Portal</span>: <code dir="ltr">mohre.gov.ae</code></p>
+      <p class="disclaimer" data-text="disclaimer"></p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +298,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +308,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>
