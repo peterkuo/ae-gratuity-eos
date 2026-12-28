@@ -47,3 +47,11 @@
 
 - 預覽編號：`v001`（由 `node tools/prepare-preview.mjs` 編版）。
 - 歷史版本：`history/index.json` 為首發空陣列 `[]`，`tools/blocked-versions.json` 為 `[]`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-28T02:15:04.117Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ae-gratuity-eos（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ae-gratuity-eos/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ae-gratuity-eos --sync --queue` 投遞至 `webApps` 待合批收錄。
