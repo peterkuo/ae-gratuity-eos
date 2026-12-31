@@ -1,0 +1,2027 @@
+<!doctype html>
+<html lang="en" data-region="AE">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Calculate UAE End of Service (EOS) Gratuity under Federal Decree-Law No. 33/2021 (21 days/yr years 1–5, 30 days/yr years 5+, 2-year total wage cap). Full English &amp; Arabic RTL, 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="UAE End of Service Gratuity">
+  <meta property="og:description" content="UAE Federal Decree-Law No. 33/2021 EOS Gratuity calculator (21 &amp; 30 days/yr, 2-year cap) in English &amp; Arabic RTL. 100% offline.">
+  <title>UAE End of Service Gratuity</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #eeece2;
+  --ink: #223028;
+  --ink-muted: #526157;
+  --accent: #244639;
+  --accent-soft: #e6efe9;
+  --accent-ink: #ffffff;
+  --gold: #9a6c1e;
+  --warn: #805214;
+  --warn-bg: #faf0dc;
+  --warn-line: #e4cc9f;
+  --danger: #922c2c;
+  --danger-bg: #faeaea;
+  --line: #dad7cb;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 24px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(16px, 2.5svh, 30px); }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 18px; }
+}
+
+* { box-sizing: border-box; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+[hidden] { display: none !important; }
+#update[hidden] { display: none; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 68rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.brand-mark {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.brand strong {
+  font-size: 1.08rem;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.meta-ver {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: nowrap;
+}
+.byline { opacity: 0.86; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  padding: 8px 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.12s ease, background-color 0.12s ease;
+}
+
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+#help {
+  padding: 0 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.law-warn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.warn-ico { flex-shrink: 0; }
+
+.tabs {
+  display: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.tabs button {
+  background: transparent;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+
+.left-col, .right-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.section-heading {
+  margin: 0 0 10px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.field-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.field-group:last-child { margin-bottom: 0; }
+
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.field > span {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.input-box {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  padding-inline: 10px;
+  gap: 8px;
+}
+
+.input-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #24463922;
+}
+
+.input-box input {
+  width: 0;
+  flex: 1 1 0%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.unit-tag {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-inline: -4px;
+}
+
+/* Muji-style compact visual pill (28-32px) with transparent padding reaching 44px touch target */
+.chip-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 4px;
+  background: transparent;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+.chip-btn::before {
+  content: none;
+}
+
+.chip-btn {
+  position: relative;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  z-index: 0;
+}
+
+.chip-btn::after {
+  content: "";
+  position: absolute;
+  inset: 7px 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  z-index: -1;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.chip-btn { padding-inline: 12px; }
+.chip-btn.is-active::after {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.chip-btn.is-active {
+  color: var(--accent);
+}
+
+.tenure-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+}
+
+.tenure-label {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.adv-details {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.adv-details summary {
+  cursor: pointer;
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.adv-fields {
+  margin-top: 10px;
+}
+
+.input-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.btn-secondary {
+  background: var(--surface-alt);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.btn-ghost-danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.hero-card {
+  background: linear-gradient(180deg, #fffef9 0%, #f7f5ec 100%);
+  border-color: #cfcbb9;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hero-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.status-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status-badge.is-ok { background: var(--accent-soft); color: var(--accent); }
+.status-badge.is-warn { background: var(--warn-bg); color: var(--warn); }
+.status-badge.is-muted { background: var(--surface-alt); color: var(--ink-muted); }
+
+.hero-amount-wrap {
+  margin: 8px 0 4px;
+}
+
+.hero-output {
+  display: inline-block;
+  font-size: clamp(1.75rem, 3.6vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+.hero-sub {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  min-height: 1.25em;
+}
+
+.hero-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.statement-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 13px 16px;
+}
+
+.breakdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.breakdown-head .section-heading { margin: 0; }
+
+.law-ref {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.breakdown-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bd-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.89rem;
+}
+
+.bd-row dt {
+  color: var(--ink-muted);
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row-formula {
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+  opacity: 0.9;
+}
+
+.bd-row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bd-sub dt, .bd-sub dd {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.bd-warn dt, .bd-warn dd {
+  color: var(--warn);
+}
+
+.bd-total {
+  border-bottom: 0;
+  padding-top: 10px;
+  font-size: 1rem;
+}
+
+.bd-total dt {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.bd-total dd {
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 1.08rem;
+}
+
+.cap-meter-box {
+  background: var(--surface-alt);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.cap-meter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.cap-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #dedbd0;
+  overflow: hidden;
+}
+
+.cap-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+.cap-fill.is-capped { background: var(--warn); }
+
+.resignation-note {
+  margin: 0;
+  font-size: 0.81rem;
+  color: var(--ink-muted);
+  background: var(--accent-soft);
+  border-inline-start: 3px solid var(--accent);
+  padding: 8px 10px;
+  border-radius: 6px;
+  line-height: 1.45;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.print-only-head, .print-signatures {
+  display: none;
+}
+
+/* Dialog & common help styles */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #2230284d; }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+dialog h2 { margin: 0; font-size: 1.15rem; }
+dialog h3 { margin: 14px 0 4px; font-size: 0.98rem; }
+dialog p { margin: 4px 0 8px; font-size: 0.9rem; line-height: 1.5; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.lang-row label { font-weight: 600; flex: 0 0 auto; }
+.lang-row #language {
+  flex: 1 1 auto;
+  min-width: min(8rem, 100%);
+  max-width: 100%;
+  border: 1px solid var(--line);
+  background: #ffffff;
+}
+
+.guide-rules {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+
+.official-ref code {
+  font-size: 0.85em;
+  background: var(--surface-alt);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+#offline { display: block; margin-top: 10px; text-align: center; text-decoration: none; border: 1px solid var(--line); }
+#update { width: 100%; margin-top: 8px; overflow-wrap: anywhere; border: 1px solid var(--line); }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#versions { margin-block: 14px; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: var(--tap-min); font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--ink-muted); }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-alt); text-decoration: none;
+  padding: 8px 12px; border-radius: 10px; min-width: 48px; min-height: 44px;
+}
+#allVersions { width: 100%; margin-top: 4px; }
+
+footer { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+footer a, summary { color: var(--accent); }
+
+/* R154/R193 compliant popover toast */
+#toast {
+  position: fixed;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 8px 24px #00000033;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:not(:popover-open) { display: none; }
+#toast:popover-open, #toast.show { display: flex; opacity: 1; }
+
+.toast-undo {
+  min-width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff24;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+@media (max-width: 820px) {
+  .tabs { display: grid; }
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .right-col { display: contents; }
+  #heroCard { order: 1; }
+  .panel { display: none; }
+  .panel.is-active { display: grid; }
+  #panelInputs { order: 2; }
+  #panelBreakdown { order: 3; }
+  .date-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brand strong { font-size: 1rem; }
+  .meta-ver { font-size: 0.78rem; }
+  .hero-output { font-size: 1.75rem; }
+  .hero-actions button { padding: 8px 10px; font-size: 0.88rem; white-space: nowrap; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body {
+    background: #ffffff;
+    color: #111111;
+    padding: 0;
+    display: block;
+  }
+  main { width: 100%; display: block; }
+  .app-header, .tabs, #lawReviewWarn, #panelInputs, .hero-actions, dialog, #toast {
+    display: none !important;
+  }
+  .workspace, .right-col { display: block; }
+  .panel, #panelBreakdown { display: block !important; }
+  #heroCard, .statement-card {
+    border: 1px solid #cccccc;
+    background: #ffffff;
+    box-shadow: none;
+    margin-bottom: 12px;
+    break-inside: avoid;
+  }
+  .print-only-head {
+    display: block;
+    border-bottom: 2px solid #244639;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+  .print-only-head h1 { margin: 0 0 2px; font-size: 1.25rem; }
+  .print-only-head p { margin: 0 0 4px; font-size: 0.86rem; color: #444444; }
+  .print-meta-line { font-size: 0.82rem; color: #333333; }
+  .print-signatures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    margin-top: 22px;
+    padding-top: 10px;
+  }
+  .sign-box { display: grid; gap: 6px; font-size: 0.82rem; color: #333333; }
+  .sign-line { border-bottom: 1px solid #666666; height: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main data-region="AE">
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2.5"></rect>
+          <path d="M8 8.5h8M8 12.5h5M8 16.5h8"></path>
+        </svg>
+        <strong data-text="appTitle">UAE EOS Gratuity</strong>
+        <span class="region-badge" data-text="regionBadge">UAE Only</span>
+        <small class="meta-ver" dir="ltr"><span id="version"></span><span>· Beta</span><span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Settings" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewWarn" class="law-warn" role="status" hidden>
+      <svg class="warn-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 9v4M12 17h.01"></path>
+        <path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>
+      </svg>
+      <span id="lawReviewWarnText"></span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabCalc">Calculator</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Breakdown &amp; Print</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelInputs" class="left-col panel is-active" aria-labelledby="tabCalc">
+        <div class="card form-card">
+          <h2 class="section-heading" data-text="salarySection">1. Monthly Salary (AED)</h2>
+          <div class="field-group">
+            <label class="field" for="basicSalaryInput">
+              <span data-text="basicSalaryLabel">Monthly Basic Salary (AED)</span>
+              <div class="input-box">
+                <input id="basicSalaryInput" type="number" inputmode="decimal" min="0" max="10000000" step="100" size="1" dir="ltr" value="15000">
+                <span class="unit-tag" dir="ltr">AED</span>
+              </div>
+            </label>
+            <p class="field-hint" data-text="basicSalaryHint">Used for the daily basic wage (Basic ÷ 30). Excludes housing, transport, and variable allowances.</p>
+            <div class="chip-row" role="group" aria-label="Salary presets">
+              <button type="button" class="chip-btn" data-salary="5000" dir="ltr">5,000</button>
+              <button type="button" class="chip-btn" data-salary="10000" dir="ltr">10,000</button>
+              <button type="button" class="chip-btn" data-salary="15000" dir="ltr">15,000</button>
+              <button type="button" class="chip-btn" data-salary="30000" dir="ltr">30,000</button>
+            </div>
+          </div>
+
+          <h2 class="section-heading" data-text="serviceSection">2. Continuous Service Period</h2>
+          <div class="date-grid">
+            <label class="field" for="startDateInput">
+              <span data-text="startDateLabel">Start Date</span>
+              <div class="input-box">
+                <input id="startDateInput" type="date" size="1" dir="ltr" value="2020-03-01">
+              </div>
+            </label>
+            <label class="field" for="endDateInput">
+              <span data-text="endDateLabel">Last Working Day</span>
+              <div class="input-box">
+                <input id="endDateInput" type="date" size="1" dir="ltr" value="2026-12-28">
+              </div>
+            </label>
+          </div>
+
+          <div class="tenure-bar">
+            <span class="tenure-label" data-text="tenureSummary">Net Service</span>
+            <strong id="tenureValue" class="tabular" dir="auto">6 yrs 9 mos · 2,494 days</strong>
+          </div>
+
+          <div class="chip-row" role="group" aria-label="Tenure presets">
+            <button type="button" class="chip-btn" data-tenure="1.5" data-text="preset18m">1.5 yrs</button>
+            <button type="button" class="chip-btn" data-tenure="3" data-text="preset3y">3 yrs</button>
+            <button type="button" class="chip-btn" data-tenure="6.5" data-text="preset6y">6.5 yrs</button>
+            <button type="button" class="chip-btn" data-tenure="26" data-text="preset26y">26 yrs (Cap)</button>
+          </div>
+
+          <details id="advancedDetails" class="adv-details">
+            <summary data-text="advancedSummary">Optional Law Adjustments (Unpaid Leave, 2-Yr Cap Allowances, Art. 51(7) Deductions)</summary>
+            <div class="field-group adv-fields">
+              <label class="field" for="unpaidLeaveInput">
+                <span data-text="unpaidLeaveLabel">Unpaid Leave Days (Art. 51(4))</span>
+                <div class="input-box">
+                  <input id="unpaidLeaveInput" type="number" inputmode="numeric" min="0" max="36500" step="1" size="1" dir="ltr" value="0">
+                  <span class="unit-tag" data-text="daysUnit">days</span>
+                </div>
+              </label>
+
+              <label class="field" for="allowancesInput">
+                <span data-text="allowancesLabel">Monthly Fixed Allowances for 2-Yr Cap (AED)</span>
+                <div class="input-box">
+                  <input id="allowancesInput" type="number" inputmode="decimal" min="0" max="10000000" step="100" size="1" dir="ltr" value="0">
+                  <span class="unit-tag" dir="ltr">AED</span>
+                </div>
+              </label>
+              <p class="field-hint" data-text="allowancesHint">Art. 51(6) caps total gratuity at 2 years of Total Wage (Basic + Allowances). Leave 0 if using Basic Salary only.</p>
+
+              <label class="field" for="deductionsInput">
+                <span data-text="deductionsLabel">Lawful Deductions / Unpaid Loans (AED, Art. 51(7))</span>
+                <div class="input-box">
+                  <input id="deductionsInput" type="number" inputmode="decimal" min="0" max="10000000" step="50" size="1" dir="ltr" value="0">
+                  <span class="unit-tag" dir="ltr">AED</span>
+                </div>
+              </label>
+            </div>
+          </details>
+
+          <div class="input-actions">
+            <button id="sampleBtn" type="button" class="btn-secondary" data-text="loadSample">Load sample</button>
+            <button id="resetBtn" type="button" class="btn-ghost-danger" data-text="resetInputs">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="right-col">
+        <section id="heroCard" class="card hero-card" aria-live="polite">
+          <div class="hero-top">
+            <span class="hero-label" data-text="heroTitle">Net End of Service Gratuity</span>
+            <span id="statusBadge" class="status-badge is-ok" data-text="badgeEligibleTier2">Eligible · 21 + 30 days/yr</span>
+          </div>
+          <div class="hero-amount-wrap">
+            <output id="heroOutput" class="hero-output tabular" dir="ltr">93,750.00 AED</output>
+          </div>
+          <p id="heroSub" class="hero-sub"></p>
+          <div class="hero-actions">
+            <button id="shareBtn" type="button" class="btn-primary" data-role="share">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"></path>
+              </svg>
+              <span data-text="share">Share summary</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9V2h12v7"></path>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              <span data-text="printBtn">Print / A4 PDF</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="panelBreakdown" class="panel" aria-labelledby="tabBreakdown">
+          <article id="statementCard" class="card statement-card">
+            <div class="print-only-head">
+              <h1 data-text="printHeading">UAE End of Service Gratuity Statement</h1>
+              <p data-text="printSubtitle">UAE Federal Decree-Law No. 33 of 2021 (Article 51) · Private Sector</p>
+              <div id="printMetaLine" class="print-meta-line tabular" dir="ltr"></div>
+            </div>
+
+            <div class="breakdown-head">
+              <h2 class="section-heading" data-text="breakdownTitle">Statutory Calculation Breakdown</h2>
+              <span class="law-ref" data-text="lawRef">Art. 51 · Law 33/2021</span>
+            </div>
+
+            <dl class="breakdown-dl tabular">
+              <div class="bd-row">
+                <dt data-text="rowDailyBasic">Daily Basic Wage (Basic ÷ 30)</dt>
+                <dd id="valDailyBasic" dir="ltr">500.00 AED</dd>
+              </div>
+              <div class="bd-row">
+                <dt data-text="rowNetService">Net Continuous Service</dt>
+                <dd id="valNetService" dir="auto">6.833 yrs (2,494 d)</dd>
+              </div>
+              <div class="bd-row">
+                <dt>
+                  <span data-text="rowTier1">Years 1–5 (21 days / yr)</span>
+                  <small id="formulaTier1" class="row-formula" dir="auto"></small>
+                </dt>
+                <dd id="valTier1" dir="ltr">52,500.00 AED</dd>
+              </div>
+              <div class="bd-row">
+                <dt>
+                  <span data-text="rowTier2">Years 5+ (30 days / yr, pro-rated)</span>
+                  <small id="formulaTier2" class="row-formula" dir="auto"></small>
+                </dt>
+                <dd id="valTier2" dir="ltr">27,493.15 AED</dd>
+              </div>
+              <div class="bd-row bd-sub">
+                <dt data-text="rowUncapped">Gross Gratuity (Before Cap)</dt>
+                <dd id="valUncapped" dir="ltr">79,993.15 AED</dd>
+              </div>
+              <div class="bd-row">
+                <dt data-text="rowCapLimit">Statutory 2-Year Wage Cap (24 × Total Wage)</dt>
+                <dd id="valCapLimit" dir="ltr">480,000.00 AED</dd>
+              </div>
+              <div id="rowCapTrimmedWrap" class="bd-row bd-warn" hidden>
+                <dt data-text="rowCapTrimmed">2-Year Cap Adjustment (Art. 51(6))</dt>
+                <dd id="valCapTrimmed" dir="ltr">-0.00 AED</dd>
+              </div>
+              <div id="rowDeductionsWrap" class="bd-row bd-warn" hidden>
+                <dt data-text="rowDeductions">Lawful Deductions (Art. 51(7))</dt>
+                <dd id="valDeductions" dir="ltr">-0.00 AED</dd>
+              </div>
+              <div class="bd-row bd-total">
+                <dt data-text="rowNetPayable">Net Gratuity Payable</dt>
+                <dd id="valNetPayable" dir="ltr">79,993.15 AED</dd>
+              </div>
+            </dl>
+
+            <div class="cap-meter-box">
+              <div class="cap-meter-top">
+                <span data-text="capMeterTitle">2-Year Statutory Wage Cap Usage</span>
+                <strong id="capPctLabel" class="tabular" dir="ltr">16.7%</strong>
+              </div>
+              <div class="cap-track" aria-hidden="true">
+                <div id="capFill" class="cap-fill"></div>
+              </div>
+            </div>
+
+            <p class="resignation-note" data-text="resignationNote"></p>
+
+            <div class="print-signatures">
+              <div class="sign-box">
+                <div class="sign-line"></div>
+                <span data-text="signEmployee">Employee Signature / Date</span>
+              </div>
+              <div class="sign-box">
+                <div class="sign-line"></div>
+                <span data-text="signEmployer">Employer / HR Verification</span>
+              </div>
+            </div>
+
+            <p class="disclaimer" data-text="disclaimer"></p>
+          </article>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="guide-rules">
+      <h3 data-text="guideRulesTitle">UAE EOS Rules (Art. 51)</h3>
+      <p data-text-html="guideRules1"></p>
+      <p data-text-html="guideRules2"></p>
+      <p data-text-html="guideRules3"></p>
+      <p class="official-ref"><span data-text="officialLinkLabel">MoHRE Official Laws Portal</span>: <code dir="ltr">mohre.gov.ae</code></p>
+      <p class="disclaimer" data-text="disclaimer"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ae-gratuity-eos&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A) Region-locked AE tool: full UI in Arabic (ar) and English (en); other languages fall back to en.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "UAE EOS Gratuity",
+    "appSubtitle": "Federal Decree-Law No. 33/2021",
+    "regionBadge": "UAE Only",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Settings",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share summary",
+    "shareCopied": "Summary and link copied.",
+    "shareFailed": "Unable to share or copy the summary.",
+    "clear": "Clear",
+    "undo": "Undo",
+    "restored": "Previous inputs restored.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "tabCalc": "Calculator",
+    "tabBreakdown": "Breakdown & Print",
+    "lawReviewWarn": "Notice: Law review window ({reviewDue}) has passed. Please verify against the latest MoHRE announcements; calculation remains open.",
+    "salarySection": "1. Monthly Salary (AED)",
+    "basicSalaryLabel": "Monthly Basic Salary (AED)",
+    "basicSalaryHint": "Used for the daily basic wage (Basic ÷ 30). Excludes housing, transport, and variable allowances.",
+    "serviceSection": "2. Continuous Service Period",
+    "startDateLabel": "Start Date",
+    "endDateLabel": "Last Working Day",
+    "quickTenureLabel": "Quick Tenure Presets",
+    "preset18m": "1.5 yrs",
+    "preset3y": "3 yrs",
+    "preset6y": "6.5 yrs",
+    "preset26y": "26 yrs (Cap)",
+    "tenureSummary": "Net Service",
+    "daysUnit": "days",
+    "dayShort": "d",
+    "yearsUnit": "yrs",
+    "monthsUnit": "mos",
+    "advancedSummary": "Optional Law Adjustments (Unpaid Leave, 2-Yr Cap Allowances, Art. 51(7) Deductions)",
+    "unpaidLeaveLabel": "Unpaid Leave Days (Art. 51(4))",
+    "allowancesLabel": "Monthly Fixed Allowances for 2-Yr Cap (AED)",
+    "allowancesHint": "Art. 51(6) caps total gratuity at 2 years of Total Wage (Basic + Allowances). Leave 0 if using Basic Salary only.",
+    "deductionsLabel": "Lawful Deductions / Unpaid Loans (AED, Art. 51(7))",
+    "loadSample": "Load sample",
+    "sampleLoaded": "Sample loaded (6.8 yrs, 15,000 AED basic).",
+    "resetInputs": "Reset",
+    "resetDone": "Inputs reset.",
+    "printBtn": "Print / A4 PDF",
+    "heroTitle": "Net End of Service Gratuity",
+    "badgeEligibleTier1": "Eligible · 21 days/yr",
+    "badgeEligibleTier2": "Eligible · 21 + 30 days/yr",
+    "badgeCapped": "Capped at 2-Year Wage (Art. 51(6))",
+    "badgeIneligible": "Under 1 Year · Not Eligible",
+    "badgeInvalidDates": "End Date Before Start Date",
+    "badgeNoSalary": "Enter Basic Salary > 0",
+    "heroSubIneligible": "Minimum 1 continuous year (365 net days) is required under Art. 51(2).",
+    "heroSubInvalidDates": "Last working day must be on or after the start date.",
+    "heroSubNoSalary": "Enter a monthly basic salary in AED to calculate gratuity.",
+    "breakdownTitle": "Statutory Calculation Breakdown",
+    "lawRef": "Art. 51 · Law 33/2021",
+    "basicShort": "Basic",
+    "allowancesShort": "Allowances",
+    "printHeading": "UAE End of Service Gratuity Statement",
+    "printSubtitle": "UAE Federal Decree-Law No. 33 of 2021 (Article 51) · Private Sector",
+    "rowDailyBasic": "Daily Basic Wage (Basic ÷ 30)",
+    "rowNetService": "Net Continuous Service",
+    "rowTier1": "Years 1–5 (21 days / yr)",
+    "rowTier2": "Years 5+ (30 days / yr, pro-rated)",
+    "rowUncapped": "Gross Gratuity (Before Cap)",
+    "rowCapLimit": "Statutory 2-Year Wage Cap (24 × Total Wage)",
+    "rowCapTrimmed": "2-Year Cap Adjustment (Art. 51(6))",
+    "rowDeductions": "Lawful Deductions (Art. 51(7))",
+    "rowNetPayable": "Net Gratuity Payable",
+    "capMeterTitle": "2-Year Statutory Wage Cap Usage",
+    "resignationNote": "Under Federal Decree-Law No. 33/2021, resignation no longer triggers the old 1980 law percentage reductions once 1 full year is completed.",
+    "disclaimer": "For local estimation only — not formal legal, HR, or tax advice. Based on UAE Federal Decree-Law No. 33 of 2021 (Art. 51) & Cabinet Resolution No. 1 of 2022 (MoHRE, 2025-2026). Applies to private-sector full-time contracts (excludes DIFC/ADGM DEWS & savings schemes).",
+    "guideRulesTitle": "UAE EOS Rules (Art. 51)",
+    "guideRules1": "<strong>Eligibility:</strong> Complete at least <strong>1 continuous year (365 net days)</strong>. Unpaid leave days are excluded from service length (Art. 51(4)).",
+    "guideRules2": "<strong>Two-Tier Formula:</strong> <strong>21 days</strong> of basic salary per year for the first 5 years, and <strong>30 days</strong> of basic salary per year for service beyond 5 years (pro-rated daily on a 365-day year, daily basic = Monthly Basic ÷ 30).",
+    "guideRules3": "<strong>2-Year Cap &amp; Privacy:</strong> Total gratuity cannot exceed <strong>2 years of total wage</strong> (Art. 51(6)). All calculations run <strong>100% locally</strong> with zero server uploads.",
+    "signEmployee": "Employee Signature / Date",
+    "signEmployer": "Employer / HR Verification",
+    "officialLinkLabel": "MoHRE Official Reference"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "مكافأة نهاية الخدمة (الإمارات)",
+    "appSubtitle": "المرسوم بقانون اتحادي رقم 33 لسنة 2021",
+    "regionBadge": "الإمارات فقط",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا في علامة تبويب جديدة بإعدادات منفصلة، أو نزّل ملف HTML الخاص به. يبقى تطبيقك الحالي دون تغيير.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات أقدم متاحة.",
+    "pastUnavailable": "اتصل بالإنترنت وأعد فتح سجل الإصدارات للمحاولة مرة أخرى.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة والإعدادات",
+    "close": "إغلاق",
+    "installApple": "في Safari، اضغط مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر التثبيت أو الإضافة إلى الشاشة الرئيسية واتبع التعليمات.",
+    "download": "تنزيل نسخة HTML دون إنترنت",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند فتح هذه الصفحة.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري الإصدار الجديد عند الفتح التالي.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML يعمل دون إنترنت. هذا لا يحدّث التطبيق المثبّت؛ أعد التنزيل للحصول على إصدار أحدث.",
+    "fixedVersion": "ملف HTML لا يحدّث نفسه تلقائيًا حتى مع الاتصال بالإنترنت. أعد تنزيله للحصول على إصدار أحدث.",
+    "author": "TaiOne تُنطق مثل تايوان. إذا ساعدتك هذه الأدوات البسيطة في يومك، نأمل أن تقرّب تايوان إلى قلبك.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "moreAppsAria": "المزيد من تطبيقات TaiOne (يُفتح في علامة تبويب جديدة)",
+    "share": "مشاركة الملخص",
+    "shareCopied": "تم نسخ الملخص والرابط.",
+    "shareFailed": "تعذرت مشاركة الملخص أو نسخه.",
+    "clear": "مسح",
+    "undo": "تراجع",
+    "restored": "تمت استعادة البيانات السابقة.",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقق…",
+    "latest": "التطبيق محدّث بالفعل.",
+    "updated": "تم حفظ التحديث وسيُطبّق عند إعادة فتح التطبيق.",
+    "updateFailed": "تعذر التحديث. حاول مجددًا عند توفر الاتصال.",
+    "tabCalc": "الحاسبة",
+    "tabBreakdown": "التفاصيل والطباعة",
+    "lawReviewWarn": "تنبيه: انتهت فترة المراجعة الدورية ({reviewDue}). يرجى التحقق من أحدث إعلانات وزارة الموارد البشرية والتوطين؛ تبقى الحاسبة مفتوحة.",
+    "salarySection": "1. الراتب الشهري (درهم إماراتي)",
+    "basicSalaryLabel": "الراتب الأساسي الشهري (درهم)",
+    "basicSalaryHint": "يُستخدم لحساب الأجر اليومي الأساسي (الأساسي ÷ 30)، ولا يشمل بدلات السكن أو الانتقال.",
+    "serviceSection": "2. مدة الخدمة المتصلة",
+    "startDateLabel": "تاريخ بدء العمل",
+    "endDateLabel": "آخر يوم عمل",
+    "quickTenureLabel": "أمثلة سريعة للمدة",
+    "preset18m": "1.5 سنة",
+    "preset3y": "3 سنوات",
+    "preset6y": "6.5 سنوات",
+    "preset26y": "26 سنة (السقف)",
+    "tenureSummary": "صافي مدة الخدمة",
+    "daysUnit": "يوم",
+    "dayShort": "يوم",
+    "yearsUnit": "سنة",
+    "monthsUnit": "شهر",
+    "advancedSummary": "تعديلات قانونية اختيارية (إجازة بدون أجر، بدلات سقف السنتين، خصومات المادة 51/7)",
+    "unpaidLeaveLabel": "أيام الإجازة بدون أجر (المادة 51/4)",
+    "allowancesLabel": "البدلات الشهرية الثابتة لحساب سقف السنتين (درهم)",
+    "allowancesHint": "تضع المادة 51/6 سقفًا للمكافأة لا يتجاوز أجر سنتين من الأجر الإجمالي. اتركه 0 للاقتصار على الأساسي.",
+    "deductionsLabel": "الاستقطاعات القانونية / القروض المستحقة (درهم، م 51/7)",
+    "loadSample": "تحميل مثال",
+    "sampleLoaded": "تم تحميل مثال (6.8 سنوات، راتب أساسي 15,000 درهم).",
+    "resetInputs": "إعادة ضبط",
+    "resetDone": "تمت إعادة ضبط الحقول.",
+    "printBtn": "طباعة / PDF",
+    "heroTitle": "صافي مكافأة نهاية الخدمة",
+    "badgeEligibleTier1": "مستحق · 21 يومًا/سنة",
+    "badgeEligibleTier2": "مستحق · 21 + 30 يومًا/سنة",
+    "badgeCapped": "مقيد بسقف أجر سنتين (م 51/6)",
+    "badgeIneligible": "أقل من سنة · غير مستحق",
+    "badgeInvalidDates": "تاريخ الانتهاء قبل تاريخ البدء",
+    "badgeNoSalary": "أدخل راتبًا أساسيًا أكبر من 0",
+    "heroSubIneligible": "يشترط إكمال سنة خدمة متصلة على الأقل (365 يومًا صافيًا) وفق المادة 51/2.",
+    "heroSubInvalidDates": "يجب أن يكون آخر يوم عمل مساويًا لتاريخ البدء أو بعده.",
+    "heroSubNoSalary": "أدخل الراتب الأساسي الشهري بالدرهم الإماراتي لاحتساب المكافأة.",
+    "breakdownTitle": "تفصيل الحساب القانوني",
+    "lawRef": "م 51 · قانون 33/2021",
+    "basicShort": "الأساسي",
+    "allowancesShort": "البدلات",
+    "printHeading": "بيان مكافأة نهاية الخدمة (الإمارات)",
+    "printSubtitle": "المرسوم بقانون اتحادي رقم 33 لسنة 2021 (المادة 51) · القطاع الخاص",
+    "rowDailyBasic": "الأجر الأساسي اليومي (الأساسي ÷ 30)",
+    "rowNetService": "صافي مدة الخدمة المتصلة",
+    "rowTier1": "السنوات 1–5 (21 يومًا / سنة)",
+    "rowTier2": "ما بعد 5 سنوات (30 يومًا / سنة بالتناسب)",
+    "rowUncapped": "إجمالي المكافأة قبل السقف",
+    "rowCapLimit": "الحد الأقصى: أجر سنتين (24 × الأجر الإجمالي)",
+    "rowCapTrimmed": "تخفيض سقف السنتين (المادة 51/6)",
+    "rowDeductions": "الاستقطاعات القانونية (المادة 51/7)",
+    "rowNetPayable": "صافي المكافأة المستحقة للدفع",
+    "capMeterTitle": "نسبة الوصول إلى سقف أجر السنتين",
+    "resignationNote": "بموجب المرسوم بقانون اتحادي رقم 33 لسنة 2021، أُلغيت خصومات الاستقالة القديمة بعد إتمام سنة خدمة كاملة.",
+    "disclaimer": "للاسترشاد الحسابي المحلي فقط — لا يُعد استشارة قانونية أو ضريبية رسمية. يستند إلى المرسوم بقانون اتحادي رقم 33 لسنة 2021 (المادة 51) وقرار مجلس الوزراء رقم 1 لسنة 2022 (وزارة الموارد البشرية والتوطين 2025-2026). ينطبق على القطاع الخاص (باستثناء أنظمة مركز دبي المالي وسوق أبوظبي وصندوق الادخار).",
+    "guideRulesTitle": "قواعد نهاية الخدمة (المادة 51)",
+    "guideRules1": "<strong>الأهلية:</strong> إتمام <strong>سنة خدمة متصلة على الأقل (365 يومًا صافيًا)</strong>. لا تدخل أيام الإجازة بدون أجر في الاحتساب (المادة 51/4).",
+    "guideRules2": "<strong>الشريحتان:</strong> أجر <strong>21 يومًا</strong> أساسيًا عن كل سنة من السنوات الخمس الأولى، و<strong>30 يومًا</strong> عن كل سنة تليها (تُحسب كسور السنة تناسبيًا على أساس 365 يومًا؛ الأجر اليومي = الأساسي ÷ 30).",
+    "guideRules3": "<strong>سقف السنتين والخصوصية:</strong> لا يتجاوز الإجمالي أجر سنتين (المادة 51/6). تجري جميع الحسابات <strong>محليًا 100%</strong> دون رفع أي بيانات.",
+    "signEmployee": "توقيع الموظف / التاريخ",
+    "signEmployer": "اعتماد صاحب العمل / الموارد البشرية",
+    "officialLinkLabel": "المرجع الرسمي (MoHRE)"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// UAE End of Service Gratuity (EOS) calculation engine.
+// UAE Federal Decree-Law No. 33 of 2021 (Article 51) & Cabinet Resolution No. 1 of 2022.
+// All monetary amounts are computed in integer fils (1 AED = 100 fils) for zero rounding drift.
+
+const LAW_META = Object.freeze({
+  region: 'AE',
+  taxYear: '2025-2026',
+  effectiveFrom: '2022-02-02',
+  reviewDue: '2027-06-30',
+  authority: 'UAE Ministry of Human Resources and Emiratisation (MoHRE)',
+  officialUrl: 'https://www.mohre.gov.ae/en/laws-and-regulations/laws.aspx'
+});
+
+const MS_PER_DAY = 86_400_000;
+const DAYS_PER_YEAR = 365;
+const TIER1_DAYS_LIMIT = 5 * DAYS_PER_YEAR; // 1825 days
+const MAX_SALARY_FILS = 1_000_000_000; // 10,000,000 AED
+const MAX_UNPAID_DAYS = 36_500;
+
+const SAMPLE_INPUT = Object.freeze({
+  basicSalaryAed: 15000,
+  allowancesAed: 0,
+  startDate: '2020-03-01',
+  endDate: '2026-12-28',
+  unpaidLeaveDays: 0,
+  deductionsAed: 0
+});
+
+function parseIsoDateUtc(value) {
+  if (typeof value !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const utc = Date.UTC(year, month - 1, day);
+  const check = new Date(utc);
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+    return null;
+  }
+  return utc;
+}
+
+function formatUtcIsoDate(utcMs) {
+  const d = new Date(utcMs);
+  const y = String(d.getUTCFullYear()).padStart(4, '0');
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function addDaysUtcIso(isoDate, deltaDays) {
+  const utc = parseIsoDateUtc(isoDate);
+  if (utc === null) return isoDate;
+  return formatUtcIsoDate(utc + Math.round(deltaDays) * MS_PER_DAY);
+}
+
+function isLawReviewDue(now = new Date(), meta = LAW_META) {
+  const dueUtc = parseIsoDateUtc(meta?.reviewDue);
+  if (dueUtc === null) return false;
+  const d = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(d.getTime())) return false;
+  const todayUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  return todayUtc > dueUtc;
+}
+
+function toFils(aedValue, fallback = 0) {
+  const n = Number(aedValue);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MAX_SALARY_FILS, Math.max(0, Math.round(n * 100)));
+}
+
+function clampInt(value, min, max, fallback = 0) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(n)));
+}
+
+function normalizeInput(raw = {}) {
+  const basicSalaryFils = toFils(raw.basicSalaryAed, toFils(SAMPLE_INPUT.basicSalaryAed));
+  const allowancesFils = toFils(raw.allowancesAed, 0);
+  const deductionsFils = toFils(raw.deductionsAed, 0);
+  const startDate = parseIsoDateUtc(raw.startDate) !== null ? raw.startDate.trim() : SAMPLE_INPUT.startDate;
+  const endDate = parseIsoDateUtc(raw.endDate) !== null ? raw.endDate.trim() : SAMPLE_INPUT.endDate;
+  const unpaidLeaveDays = clampInt(raw.unpaidLeaveDays, 0, MAX_UNPAID_DAYS, 0);
+  return {
+    basicSalaryAed: basicSalaryFils / 100,
+    allowancesAed: allowancesFils / 100,
+    deductionsAed: deductionsFils / 100,
+    basicSalaryFils,
+    allowancesFils,
+    deductionsFils,
+    startDate,
+    endDate,
+    unpaidLeaveDays
+  };
+}
+
+function decomposeServiceDays(netDays) {
+  if (netDays <= 0) return { years: 0, months: 0, days: 0 };
+  const years = Math.floor(netDays / DAYS_PER_YEAR);
+  const remAfterYears = netDays % DAYS_PER_YEAR;
+  const months = Math.floor(remAfterYears / 30);
+  const days = remAfterYears % 30;
+  return { years, months, days };
+}
+
+function calculateEos(rawInput = {}) {
+  const input = normalizeInput(rawInput);
+  const startUtc = parseIsoDateUtc(input.startDate);
+  const endUtc = parseIsoDateUtc(input.endDate);
+  const dateOrderValid = startUtc !== null && endUtc !== null && endUtc >= startUtc;
+
+  // UAE MoHRE service period includes start and end calendar dates (+1 day).
+  const grossDays = dateOrderValid ? Math.round((endUtc - startUtc) / MS_PER_DAY) + 1 : 0;
+  const unpaidAppliedDays = Math.min(grossDays, input.unpaidLeaveDays);
+  const netDays = Math.max(0, grossDays - unpaidAppliedDays);
+  const serviceYears = netDays / DAYS_PER_YEAR;
+  const duration = decomposeServiceDays(netDays);
+
+  const basicFils = input.basicSalaryFils;
+  const allowancesFils = input.allowancesFils;
+  const totalWageFils = basicFils + allowancesFils;
+  const dailyBasicFils = Math.round(basicFils / 30);
+  const capFils = totalWageFils * 24;
+
+  const eligible = dateOrderValid && netDays >= DAYS_PER_YEAR && basicFils > 0;
+
+  let tier1Days = 0;
+  let tier2Days = 0;
+  let tier1Years = 0;
+  let tier2Years = 0;
+  let tier1GratuityDays = 0;
+  let tier2GratuityDays = 0;
+  let totalGratuityDays = 0;
+  let tier1Fils = 0;
+  let tier2Fils = 0;
+  let uncappedFils = 0;
+  let capped = false;
+  let cappedFils = 0;
+  let capTrimmedFils = 0;
+  let deductionsAppliedFils = 0;
+  let netPayableFils = 0;
+  let status = 'eligible_tier1';
+
+  if (!dateOrderValid) {
+    status = 'invalid_dates';
+  } else if (basicFils <= 0) {
+    status = 'no_salary';
+  } else if (netDays < DAYS_PER_YEAR) {
+    status = 'ineligible_under_1yr';
+  } else {
+    tier1Days = Math.min(netDays, TIER1_DAYS_LIMIT);
+    tier2Days = Math.max(0, netDays - TIER1_DAYS_LIMIT);
+    tier1Years = tier1Days / DAYS_PER_YEAR;
+    tier2Years = tier2Days / DAYS_PER_YEAR;
+    tier1GratuityDays = tier1Years * 21;
+    tier2GratuityDays = tier2Years * 30;
+    totalGratuityDays = tier1GratuityDays + tier2GratuityDays;
+
+    // Zero-drift integer fils conservation: tier1Fils + tier2Fils === uncappedFils.
+    uncappedFils = Math.round((basicFils * totalGratuityDays) / 30);
+    if (tier2Days === 0) {
+      tier1Fils = uncappedFils;
+      tier2Fils = 0;
+    } else {
+      tier1Fils = Math.round((basicFils * tier1GratuityDays) / 30);
+      tier2Fils = uncappedFils - tier1Fils;
+    }
+
+    capped = uncappedFils > capFils;
+    cappedFils = Math.min(uncappedFils, capFils);
+    capTrimmedFils = uncappedFils - cappedFils;
+    deductionsAppliedFils = Math.min(cappedFils, input.deductionsFils);
+    netPayableFils = cappedFils - deductionsAppliedFils;
+
+    if (capped) status = 'capped_2yr';
+    else if (tier2Days > 0) status = 'eligible_tier2';
+    else status = 'eligible_tier1';
+  }
+
+  const capProgressPct = capFils > 0 ? Math.min(100, Math.round((uncappedFils / capFils) * 1000) / 10) : 0;
+
+  return {
+    input,
+    dateOrderValid,
+    eligible,
+    status,
+    grossDays,
+    unpaidAppliedDays,
+    netDays,
+    serviceYears,
+    duration,
+    dailyBasicFils,
+    totalWageFils,
+    capFils,
+    tier1Days,
+    tier2Days,
+    tier1Years,
+    tier2Years,
+    tier1GratuityDays,
+    tier2GratuityDays,
+    totalGratuityDays,
+    tier1Fils,
+    tier2Fils,
+    uncappedFils,
+    capped,
+    cappedFils,
+    capTrimmedFils,
+    deductionsAppliedFils,
+    netPayableFils,
+    capProgressPct
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    SAMPLE_INPUT,
+    DAYS_PER_YEAR,
+    TIER1_DAYS_LIMIT,
+    parseIsoDateUtc,
+    formatUtcIsoDate,
+    addDaysUtcIso,
+    isLawReviewDue,
+    toFils,
+    normalizeInput,
+    decomposeServiceDays,
+    calculateEos
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'ae-gratuity-eos.language';
+const stateKey = 'ae-gratuity-eos.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+
+let state = loadState();
+let activeTab = 'calc';
+let undoSnapshot = null;
+let toastTimer = 0;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:ae-gratuity-eos:v001:' + stateKey);
+    if (!raw) return cloneSampleState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return cloneSampleState();
+    const normalized = normalizeInput(parsed);
+    return {
+      basicSalaryAed: normalized.basicSalaryAed,
+      allowancesAed: normalized.allowancesAed,
+      startDate: normalized.startDate,
+      endDate: normalized.endDate,
+      unpaidLeaveDays: normalized.unpaidLeaveDays,
+      deductionsAed: normalized.deductionsAed
+    };
+  } catch {
+    return cloneSampleState();
+  }
+}
+
+function cloneSampleState() {
+  return {
+    basicSalaryAed: SAMPLE_INPUT.basicSalaryAed,
+    allowancesAed: SAMPLE_INPUT.allowancesAed,
+    startDate: SAMPLE_INPUT.startDate,
+    endDate: SAMPLE_INPUT.endDate,
+    unpaidLeaveDays: SAMPLE_INPUT.unpaidLeaveDays,
+    deductionsAed: SAMPLE_INPUT.deductionsAed
+  };
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:ae-gratuity-eos:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore private-mode or quota errors cleanly.
+  }
+}
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? (options.canUndo ? 3800 : 1800);
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (toastUndo) toastUndo.hidden = !options.canUndo;
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (toastUndo) toastUndo.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:ae-gratuity-eos:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatAedFromFils(fils) {
+  const sign = fils < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(fils));
+  const aed = abs / 100;
+  return sign + aed.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' AED';
+}
+
+function formatSignedAedFromFils(fils) {
+  if (fils <= 0) return '0.00 AED';
+  return '-' + formatAedFromFils(fils);
+}
+
+function setActiveTab(tab) {
+  activeTab = tab === 'breakdown' ? 'breakdown' : 'calc';
+  const isCalc = activeTab === 'calc';
+  el('tabCalc').setAttribute('aria-selected', String(isCalc));
+  el('tabBreakdown').setAttribute('aria-selected', String(!isCalc));
+  el('panelInputs').classList.toggle('is-active', isCalc);
+  el('panelBreakdown').classList.toggle('is-active', !isCalc);
+}
+
+function syncFormFromState() {
+  el('basicSalaryInput').value = String(state.basicSalaryAed);
+  el('startDateInput').value = state.startDate;
+  el('endDateInput').value = state.endDate;
+  el('unpaidLeaveInput').value = String(state.unpaidLeaveDays);
+  el('allowancesInput').value = String(state.allowancesAed);
+  el('deductionsInput').value = String(state.deductionsAed);
+  for (const btn of document.querySelectorAll('[data-salary]')) {
+    btn.classList.toggle('is-active', Number(btn.dataset.salary) === Number(state.basicSalaryAed));
+  }
+}
+
+function updateLawReviewBanner(t) {
+  const banner = el('lawReviewWarn');
+  const textEl = el('lawReviewWarnText');
+  if (!banner || !textEl) return;
+  const due = isLawReviewDue(new Date(), LAW_META);
+  banner.hidden = !due;
+  if (due) {
+    textEl.textContent = t.lawReviewWarn.replace('{reviewDue}', LAW_META.reviewDue);
+  }
+}
+
+function buildShareSummary(res, t) {
+  const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+  const yrs = res.serviceYears.toFixed(2);
+  const net = formatAedFromFils(res.netPayableFils);
+  const headline = `${t.appTitle}: ${net} (${yrs} ${t.yearsUnit} · ${LAW_META.taxYear})`;
+  return url ? `${headline} — ${url}` : headline;
+}
+
+function setBidiSegments(node, parts) {
+  if (!node) return;
+  const frag = document.createDocumentFragment();
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      frag.append(document.createTextNode(part));
+    } else if (part && typeof part.ltr === 'string') {
+      const bdi = document.createElement('bdi');
+      bdi.dir = 'ltr';
+      bdi.textContent = part.ltr;
+      frag.append(bdi);
+    }
+  }
+  node.replaceChildren(frag);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = calculateEos(state);
+
+  updateLawReviewBanner(t);
+
+  setBidiSegments(el('tenureValue'), [
+    { ltr: String(res.duration.years) },
+    ' ' + t.yearsUnit + ' ',
+    { ltr: String(res.duration.months) },
+    ' ' + t.monthsUnit + ' · ',
+    { ltr: res.netDays.toLocaleString('en-US') },
+    ' ' + t.daysUnit
+  ]);
+
+  el('heroOutput').textContent = formatAedFromFils(res.netPayableFils);
+
+  const badge = el('statusBadge');
+  badge.className = 'status-badge';
+  let subParts = [];
+
+  if (res.status === 'invalid_dates') {
+    badge.classList.add('is-warn');
+    badge.textContent = t.badgeInvalidDates;
+    subParts = [t.heroSubInvalidDates];
+  } else if (res.status === 'no_salary') {
+    badge.classList.add('is-muted');
+    badge.textContent = t.badgeNoSalary;
+    subParts = [t.heroSubNoSalary];
+  } else if (res.status === 'ineligible_under_1yr') {
+    badge.classList.add('is-muted');
+    badge.textContent = t.badgeIneligible;
+    subParts = [t.heroSubIneligible];
+  } else if (res.status === 'capped_2yr') {
+    badge.classList.add('is-warn');
+    badge.textContent = t.badgeCapped;
+    subParts = [{ ltr: res.serviceYears.toFixed(2) }, ' ' + t.yearsUnit + ' · ', { ltr: res.totalGratuityDays.toFixed(2) }, ' ' + t.daysUnit];
+  } else if (res.status === 'eligible_tier2') {
+    badge.classList.add('is-ok');
+    badge.textContent = t.badgeEligibleTier2;
+    subParts = [{ ltr: res.serviceYears.toFixed(2) }, ' ' + t.yearsUnit + ' · ', { ltr: res.totalGratuityDays.toFixed(2) }, ' ' + t.daysUnit];
+  } else {
+    badge.classList.add('is-ok');
+    badge.textContent = t.badgeEligibleTier1;
+    subParts = [{ ltr: res.serviceYears.toFixed(2) }, ' ' + t.yearsUnit + ' · ', { ltr: res.totalGratuityDays.toFixed(2) }, ' ' + t.daysUnit];
+  }
+
+  setBidiSegments(el('heroSub'), subParts);
+
+  el('valDailyBasic').textContent = formatAedFromFils(res.dailyBasicFils);
+  setBidiSegments(el('valNetService'), [
+    { ltr: res.serviceYears.toFixed(3) },
+    ' ' + t.yearsUnit + ' (',
+    { ltr: res.netDays.toLocaleString('en-US') },
+    ' ' + t.dayShort + ')'
+  ]);
+  setBidiSegments(el('formulaTier1'), res.eligible
+    ? [{ ltr: `${res.tier1Years.toFixed(3)} × 21 = ${res.tier1GratuityDays.toFixed(2)}` }, ' ' + t.dayShort]
+    : [{ ltr: '0' }, ' ' + t.dayShort]);
+  el('valTier1').textContent = formatAedFromFils(res.tier1Fils);
+
+  setBidiSegments(el('formulaTier2'), res.eligible && res.tier2Days > 0
+    ? [{ ltr: `${res.tier2Years.toFixed(3)} × 30 = ${res.tier2GratuityDays.toFixed(2)}` }, ' ' + t.dayShort]
+    : [{ ltr: '0' }, ' ' + t.dayShort]);
+  el('valTier2').textContent = formatAedFromFils(res.tier2Fils);
+
+  el('valUncapped').textContent = formatAedFromFils(res.uncappedFils);
+  el('valCapLimit').textContent = formatAedFromFils(res.capFils);
+
+  el('rowCapTrimmedWrap').hidden = res.capTrimmedFils <= 0;
+  el('valCapTrimmed').textContent = formatSignedAedFromFils(res.capTrimmedFils);
+
+  el('rowDeductionsWrap').hidden = res.deductionsAppliedFils <= 0;
+  el('valDeductions').textContent = formatSignedAedFromFils(res.deductionsAppliedFils);
+
+  el('valNetPayable').textContent = formatAedFromFils(res.netPayableFils);
+
+  el('capPctLabel').textContent = `${res.capProgressPct.toFixed(1)}%`;
+  const capFill = el('capFill');
+  capFill.style.width = `${res.capProgressPct}%`;
+  capFill.classList.toggle('is-capped', res.capped);
+
+  el('printMetaLine').textContent =
+    `${state.startDate} → ${state.endDate} | ${t.basicShort}: ${formatAedFromFils(res.input.basicSalaryFils)} | ${t.allowancesShort}: ${formatAedFromFils(res.input.allowancesFils)}`;
+
+  for (const btn of document.querySelectorAll('[data-salary]')) {
+    btn.classList.toggle('is-active', Number(btn.dataset.salary) === Number(state.basicSalaryAed));
+  }
+  for (const btn of document.querySelectorAll('[data-tenure]')) {
+    const targetDays = Math.round(Number(btn.dataset.tenure) * DAYS_PER_YEAR);
+    btn.classList.toggle('is-active', res.unpaidAppliedDays === 0 && Math.abs(res.netDays - targetDays) <= 1);
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  for (const node of document.querySelectorAll('[data-text-html]')) {
+    const key = node.dataset.textHtml;
+    if (Object.hasOwn(t, key)) node.innerHTML = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'ae-gratuity-eos', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:ae-gratuity-eos:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:ae-gratuity-eos:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+el('tabCalc').onclick = () => setActiveTab('calc');
+el('tabBreakdown').onclick = () => setActiveTab('breakdown');
+
+function updateStateFromInputs() {
+  const basic = Number(el('basicSalaryInput').value);
+  const allowances = Number(el('allowancesInput').value);
+  const unpaid = Number(el('unpaidLeaveInput').value);
+  const deductions = Number(el('deductionsInput').value);
+
+  state.basicSalaryAed = Number.isFinite(basic) && basic >= 0 ? basic : 0;
+  state.allowancesAed = Number.isFinite(allowances) && allowances >= 0 ? allowances : 0;
+  state.unpaidLeaveDays = Number.isFinite(unpaid) && unpaid >= 0 ? Math.trunc(unpaid) : 0;
+  state.deductionsAed = Number.isFinite(deductions) && deductions >= 0 ? deductions : 0;
+
+  if (parseIsoDateUtc(el('startDateInput').value) !== null) state.startDate = el('startDateInput').value;
+  if (parseIsoDateUtc(el('endDateInput').value) !== null) state.endDate = el('endDateInput').value;
+
+  saveState();
+  render();
+}
+
+for (const id of ['basicSalaryInput', 'startDateInput', 'endDateInput', 'unpaidLeaveInput', 'allowancesInput', 'deductionsInput']) {
+  el(id).addEventListener('input', updateStateFromInputs);
+}
+
+for (const btn of document.querySelectorAll('[data-salary]')) {
+  btn.addEventListener('click', () => {
+    state.basicSalaryAed = Number(btn.dataset.salary);
+    el('basicSalaryInput').value = String(state.basicSalaryAed);
+    saveState();
+    render();
+  });
+}
+
+for (const btn of document.querySelectorAll('[data-tenure]')) {
+  btn.addEventListener('click', () => {
+    const years = Number(btn.dataset.tenure);
+    const days = Math.round(years * DAYS_PER_YEAR) - 1;
+    const endDate = parseIsoDateUtc(state.endDate) !== null ? state.endDate : SAMPLE_INPUT.endDate;
+    state.endDate = endDate;
+    state.startDate = addDaysUtcIso(endDate, -days);
+    state.unpaidLeaveDays = 0;
+    syncFormFromState();
+    saveState();
+    render();
+  });
+}
+
+el('sampleBtn').onclick = () => {
+  const t = messages[currentLang()];
+  undoSnapshot = { ...state };
+  state = cloneSampleState();
+  syncFormFromState();
+  saveState();
+  render();
+  showToast(t.sampleLoaded, { canUndo: true });
+};
+
+el('resetBtn').onclick = () => {
+  const t = messages[currentLang()];
+  undoSnapshot = { ...state };
+  state = {
+    basicSalaryAed: 0,
+    allowancesAed: 0,
+    startDate: SAMPLE_INPUT.endDate,
+    endDate: SAMPLE_INPUT.endDate,
+    unpaidLeaveDays: 0,
+    deductionsAed: 0
+  };
+  syncFormFromState();
+  saveState();
+  render();
+  showToast(t.resetDone, { canUndo: true });
+};
+
+if (toastUndo) {
+  toastUndo.onclick = () => {
+    if (!undoSnapshot) return;
+    const t = messages[currentLang()];
+    state = { ...undoSnapshot };
+    undoSnapshot = null;
+    syncFormFromState();
+    saveState();
+    render();
+    showToast(t.restored);
+  };
+}
+
+el('printBtn').onclick = () => {
+  window.print();
+};
+
+const shareBtn = el('shareBtn');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const res = calculateEos(state);
+    const summary = buildShareSummary(res, t);
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title: t.appTitle, text: summary, url } : { title: t.appTitle, text: summary });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+syncFormFromState();
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ae-gratuity-eos-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

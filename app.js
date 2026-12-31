@@ -3,39 +3,16 @@
 const el = id => document.getElementById(id);
 const storageKey = 'ae-gratuity-eos.language';
 const stateKey = 'ae-gratuity-eos.state.v1';
+const stateV2Key = 'ae-gratuity-eos.state.v2';
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 const toastText = el('toastText');
 const toastUndo = el('toastUndo');
 
-let state = loadState();
-let activeTab = 'calc';
-let undoSnapshot = null;
-let toastTimer = 0;
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return cloneSampleState();
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return cloneSampleState();
-    const normalized = normalizeInput(parsed);
-    return {
-      basicSalaryAed: normalized.basicSalaryAed,
-      allowancesAed: normalized.allowancesAed,
-      startDate: normalized.startDate,
-      endDate: normalized.endDate,
-      unpaidLeaveDays: normalized.unpaidLeaveDays,
-      deductionsAed: normalized.deductionsAed
-    };
-  } catch {
-    return cloneSampleState();
-  }
-}
-
-function cloneSampleState() {
+function buildDefaultV2State() {
   return {
+    schemaVersion: 2,
     basicSalaryAed: SAMPLE_INPUT.basicSalaryAed,
     allowancesAed: SAMPLE_INPUT.allowancesAed,
     startDate: SAMPLE_INPUT.startDate,
@@ -45,9 +22,104 @@ function cloneSampleState() {
   };
 }
 
-function saveState() {
+function isValidPersistedV2(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+  if (obj.schemaVersion !== 2) return false;
+  if (typeof obj.basicSalaryAed !== 'number' || !Number.isFinite(obj.basicSalaryAed) || obj.basicSalaryAed < 0 || obj.basicSalaryAed > 10_000_000) return false;
+  if (typeof obj.allowancesAed !== 'number' || !Number.isFinite(obj.allowancesAed) || obj.allowancesAed < 0 || obj.allowancesAed > 10_000_000) return false;
+  if (typeof obj.deductionsAed !== 'number' || !Number.isFinite(obj.deductionsAed) || obj.deductionsAed < 0 || obj.deductionsAed > 10_000_000) return false;
+  if (typeof obj.unpaidLeaveDays !== 'number' || !Number.isInteger(obj.unpaidLeaveDays) || obj.unpaidLeaveDays < 0 || obj.unpaidLeaveDays > 36_500) return false;
+  if (parseIsoDateUtc(obj.startDate) === null || parseIsoDateUtc(obj.endDate) === null) return false;
+  return true;
+}
+
+function transformV1ToV2(v1) {
+  const normalized = normalizeInput(v1);
+  return {
+    schemaVersion: 2,
+    basicSalaryAed: normalized.basicSalaryAed,
+    allowancesAed: normalized.allowancesAed,
+    startDate: normalized.startDate,
+    endDate: normalized.endDate,
+    unpaidLeaveDays: normalized.unpaidLeaveDays,
+    deductionsAed: normalized.deductionsAed
+  };
+}
+
+function projectV2ToV1(v2) {
+  if (!isValidPersistedV2(v2)) return { lossless: false, v1State: null };
+  return {
+    lossless: true,
+    v1State: {
+      basicSalaryAed: v2.basicSalaryAed,
+      allowancesAed: v2.allowancesAed,
+      startDate: v2.startDate,
+      endDate: v2.endDate,
+      unpaidLeaveDays: v2.unpaidLeaveDays,
+      deductionsAed: v2.deductionsAed,
+      schemaVersion: 1
+    }
+  };
+}
+
+const stateStorage = globalThis.CalculatorKit.createRevisionSafeStorage({
+  appId: 'ae-gratuity-eos',
+  legacyKey: stateKey,
+  v2Key: stateV2Key,
+  targetSchemaVersion: 2,
+  defaultState: buildDefaultV2State(),
+  validateV2: isValidPersistedV2,
+  transformV1ToV2,
+  projectV2ToV1
+});
+
+function toRawState(v2) {
+  return {
+    basicSalaryAed: String(v2.basicSalaryAed),
+    allowancesAed: String(v2.allowancesAed),
+    startDate: String(v2.startDate),
+    endDate: String(v2.endDate),
+    unpaidLeaveDays: String(v2.unpaidLeaveDays),
+    deductionsAed: String(v2.deductionsAed)
+  };
+}
+
+let state = loadState();
+let activeTab = 'calc';
+let undoSnapshot = null;
+let toastTimer = 0;
+
+function loadState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    const loaded = stateStorage.load();
+    if (loaded && loaded.state && isValidPersistedV2(loaded.state)) {
+      return toRawState(loaded.state);
+    }
+  } catch {
+    // Fall through safely to default sample state.
+  }
+  return cloneSampleState();
+}
+
+function cloneSampleState() {
+  return toRawState(buildDefaultV2State());
+}
+
+function saveStateIfValid(res) {
+  if (!res || !res.actionsAllowed) return;
+  try {
+    const candidate = {
+      schemaVersion: 2,
+      basicSalaryAed: res.input.basicSalaryAed,
+      allowancesAed: res.input.allowancesAed,
+      startDate: res.input.startDate,
+      endDate: res.input.endDate,
+      unpaidLeaveDays: res.input.unpaidLeaveDays,
+      deductionsAed: res.input.deductionsAed
+    };
+    if (isValidPersistedV2(candidate)) {
+      stateStorage.save(candidate);
+    }
   } catch {
     // Ignore private-mode or quota errors cleanly.
   }
@@ -105,14 +177,14 @@ function setActiveTab(tab) {
 }
 
 function syncFormFromState() {
-  el('basicSalaryInput').value = String(state.basicSalaryAed);
+  el('basicSalaryInput').value = state.basicSalaryAed === '__INVALID__' ? '' : state.basicSalaryAed;
   el('startDateInput').value = state.startDate;
   el('endDateInput').value = state.endDate;
-  el('unpaidLeaveInput').value = String(state.unpaidLeaveDays);
-  el('allowancesInput').value = String(state.allowancesAed);
-  el('deductionsInput').value = String(state.deductionsAed);
+  el('unpaidLeaveInput').value = state.unpaidLeaveDays === '__INVALID__' ? '' : state.unpaidLeaveDays;
+  el('allowancesInput').value = state.allowancesAed === '__INVALID__' ? '' : state.allowancesAed;
+  el('deductionsInput').value = state.deductionsAed === '__INVALID__' ? '' : state.deductionsAed;
   for (const btn of document.querySelectorAll('[data-salary]')) {
-    btn.classList.toggle('is-active', Number(btn.dataset.salary) === Number(state.basicSalaryAed));
+    btn.classList.toggle('is-active', Number(btn.dataset.salary) === Number(state.basicSalaryAed) && state.basicSalaryAed !== '');
   }
 }
 
@@ -151,14 +223,76 @@ function setBidiSegments(node, parts) {
   node.replaceChildren(frag);
 }
 
+const INPUT_FIELD_MAP = {
+  basicSalaryAed: 'basicSalaryInput',
+  allowancesAed: 'allowancesInput',
+  startDate: 'startDateInput',
+  endDate: 'endDateInput',
+  unpaidLeaveDays: 'unpaidLeaveInput',
+  deductionsAed: 'deductionsInput'
+};
+
+function clearFieldInvalidFlags() {
+  for (const domId of Object.values(INPUT_FIELD_MAP)) {
+    const node = el(domId);
+    if (node) node.removeAttribute('aria-invalid');
+  }
+}
+
 function render() {
   const code = currentLang();
   const t = messages[code];
-  const res = calculateEos(state);
+  const res = calculateEosRaw(state);
 
   updateLawReviewBanner(t);
+  clearFieldInvalidFlags();
 
-  setBidiSegments(el('tenureValue'), [
+  const shareButton = el('shareBtn');
+  const printButton = el('printBtn');
+  if (shareButton) shareButton.disabled = !res.actionsAllowed;
+  if (printButton) printButton.disabled = !res.actionsAllowed;
+
+  const badge = el('statusBadge');
+  badge.className = 'status-badge';
+  const capFill = el('capFill');
+
+  if (!res.actionsAllowed) {
+    const invalidDomId = INPUT_FIELD_MAP[res.errorField];
+    if (invalidDomId && el(invalidDomId)) el(invalidDomId).setAttribute('aria-invalid', 'true');
+    el('tenureValue').textContent = '—';
+    el('heroOutput').textContent = '—';
+    badge.classList.add('is-warn');
+    if (res.status === 'invalid_dates') {
+      badge.textContent = t.badgeInvalidDates;
+      setBidiSegments(el('heroSub'), [t.heroSubInvalidDates]);
+    } else {
+      badge.textContent = t.badgeInvalidInput;
+      setBidiSegments(el('heroSub'), [t.heroSubInvalidInput]);
+    }
+    el('valDailyBasic').textContent = '—';
+    el('valNetService').textContent = '—';
+    el('formulaTier1').textContent = '';
+    el('valTier1').textContent = '—';
+    el('formulaTier2').textContent = '';
+    el('valTier2').textContent = '—';
+    el('valUncapped').textContent = '—';
+    el('valCapLimit').textContent = '—';
+    el('rowCapTrimmedWrap').hidden = true;
+    el('rowDeductionsWrap').hidden = true;
+    el('valNetPayable').textContent = '—';
+    el('capPctLabel').textContent = '—';
+    capFill.style.width = '0%';
+    capFill.classList.remove('is-capped');
+    el('printMetaLine').textContent = '';
+    for (const btn of document.querySelectorAll('[data-salary]')) btn.classList.remove('is-active');
+    for (const btn of document.querySelectorAll('[data-tenure]')) btn.classList.remove('is-active');
+    return res;
+  }
+
+  // AE-GRATUITY-EOS-P2-001: Under 1 year displays exact net days + days remaining to 365-day threshold.
+  setBidiSegments(el('tenureValue'), res.netDays < DAYS_PER_YEAR ? [
+    { ltr: String(res.netDays) }, ' ' + t.daysUnit + ' · ', { ltr: String(DAYS_PER_YEAR - res.netDays) }, ' ' + t.daysUntilYear
+  ] : [
     { ltr: String(res.duration.years) },
     ' ' + t.yearsUnit + ' ',
     { ltr: String(res.duration.months) },
@@ -169,15 +303,8 @@ function render() {
 
   el('heroOutput').textContent = formatAedFromFils(res.netPayableFils);
 
-  const badge = el('statusBadge');
-  badge.className = 'status-badge';
   let subParts = [];
-
-  if (res.status === 'invalid_dates') {
-    badge.classList.add('is-warn');
-    badge.textContent = t.badgeInvalidDates;
-    subParts = [t.heroSubInvalidDates];
-  } else if (res.status === 'no_salary') {
+  if (res.status === 'no_salary') {
     badge.classList.add('is-muted');
     badge.textContent = t.badgeNoSalary;
     subParts = [t.heroSubNoSalary];
@@ -230,20 +357,20 @@ function render() {
   el('valNetPayable').textContent = formatAedFromFils(res.netPayableFils);
 
   el('capPctLabel').textContent = `${res.capProgressPct.toFixed(1)}%`;
-  const capFill = el('capFill');
   capFill.style.width = `${res.capProgressPct}%`;
   capFill.classList.toggle('is-capped', res.capped);
 
   el('printMetaLine').textContent =
-    `${state.startDate} → ${state.endDate} | ${t.basicShort}: ${formatAedFromFils(res.input.basicSalaryFils)} | ${t.allowancesShort}: ${formatAedFromFils(res.input.allowancesFils)}`;
+    `${res.input.startDate} → ${res.input.endDate} | ${t.basicShort}: ${formatAedFromFils(res.input.basicSalaryFils)} | ${t.allowancesShort}: ${formatAedFromFils(res.input.allowancesFils)}`;
 
   for (const btn of document.querySelectorAll('[data-salary]')) {
-    btn.classList.toggle('is-active', Number(btn.dataset.salary) === Number(state.basicSalaryAed));
+    btn.classList.toggle('is-active', Number(btn.dataset.salary) === res.input.basicSalaryAed);
   }
   for (const btn of document.querySelectorAll('[data-tenure]')) {
     const targetDays = Math.round(Number(btn.dataset.tenure) * DAYS_PER_YEAR);
     btn.classList.toggle('is-active', res.unpaidAppliedDays === 0 && Math.abs(res.netDays - targetDays) <= 1);
   }
+  return res;
 }
 
 function translate() {
@@ -296,22 +423,23 @@ el('help').onclick = () => dialog.showModal();
 el('tabCalc').onclick = () => setActiveTab('calc');
 el('tabBreakdown').onclick = () => setActiveTab('breakdown');
 
+function readInputValue(id) {
+  const node = el(id);
+  if (!node) return '';
+  if (node.validity && node.validity.badInput) return '__INVALID__';
+  return node.value;
+}
+
 function updateStateFromInputs() {
-  const basic = Number(el('basicSalaryInput').value);
-  const allowances = Number(el('allowancesInput').value);
-  const unpaid = Number(el('unpaidLeaveInput').value);
-  const deductions = Number(el('deductionsInput').value);
+  state.basicSalaryAed = readInputValue('basicSalaryInput');
+  state.allowancesAed = readInputValue('allowancesInput');
+  state.unpaidLeaveDays = readInputValue('unpaidLeaveInput');
+  state.deductionsAed = readInputValue('deductionsInput');
+  state.startDate = readInputValue('startDateInput');
+  state.endDate = readInputValue('endDateInput');
 
-  state.basicSalaryAed = Number.isFinite(basic) && basic >= 0 ? basic : 0;
-  state.allowancesAed = Number.isFinite(allowances) && allowances >= 0 ? allowances : 0;
-  state.unpaidLeaveDays = Number.isFinite(unpaid) && unpaid >= 0 ? Math.trunc(unpaid) : 0;
-  state.deductionsAed = Number.isFinite(deductions) && deductions >= 0 ? deductions : 0;
-
-  if (parseIsoDateUtc(el('startDateInput').value) !== null) state.startDate = el('startDateInput').value;
-  if (parseIsoDateUtc(el('endDateInput').value) !== null) state.endDate = el('endDateInput').value;
-
-  saveState();
-  render();
+  const res = render();
+  saveStateIfValid(res);
 }
 
 for (const id of ['basicSalaryInput', 'startDateInput', 'endDateInput', 'unpaidLeaveInput', 'allowancesInput', 'deductionsInput']) {
@@ -320,10 +448,10 @@ for (const id of ['basicSalaryInput', 'startDateInput', 'endDateInput', 'unpaidL
 
 for (const btn of document.querySelectorAll('[data-salary]')) {
   btn.addEventListener('click', () => {
-    state.basicSalaryAed = Number(btn.dataset.salary);
-    el('basicSalaryInput').value = String(state.basicSalaryAed);
-    saveState();
-    render();
+    state.basicSalaryAed = String(Number(btn.dataset.salary));
+    el('basicSalaryInput').value = state.basicSalaryAed;
+    const res = render();
+    saveStateIfValid(res);
   });
 }
 
@@ -334,10 +462,10 @@ for (const btn of document.querySelectorAll('[data-tenure]')) {
     const endDate = parseIsoDateUtc(state.endDate) !== null ? state.endDate : SAMPLE_INPUT.endDate;
     state.endDate = endDate;
     state.startDate = addDaysUtcIso(endDate, -days);
-    state.unpaidLeaveDays = 0;
+    state.unpaidLeaveDays = '0';
     syncFormFromState();
-    saveState();
-    render();
+    const res = render();
+    saveStateIfValid(res);
   });
 }
 
@@ -346,8 +474,8 @@ el('sampleBtn').onclick = () => {
   undoSnapshot = { ...state };
   state = cloneSampleState();
   syncFormFromState();
-  saveState();
-  render();
+  const res = render();
+  saveStateIfValid(res);
   showToast(t.sampleLoaded, { canUndo: true });
 };
 
@@ -355,16 +483,16 @@ el('resetBtn').onclick = () => {
   const t = messages[currentLang()];
   undoSnapshot = { ...state };
   state = {
-    basicSalaryAed: 0,
-    allowancesAed: 0,
+    basicSalaryAed: '0',
+    allowancesAed: '0',
     startDate: SAMPLE_INPUT.endDate,
     endDate: SAMPLE_INPUT.endDate,
-    unpaidLeaveDays: 0,
-    deductionsAed: 0
+    unpaidLeaveDays: '0',
+    deductionsAed: '0'
   };
   syncFormFromState();
-  saveState();
-  render();
+  const res = render();
+  saveStateIfValid(res);
   showToast(t.resetDone, { canUndo: true });
 };
 
@@ -375,13 +503,19 @@ if (toastUndo) {
     state = { ...undoSnapshot };
     undoSnapshot = null;
     syncFormFromState();
-    saveState();
-    render();
+    const res = render();
+    saveStateIfValid(res);
     showToast(t.restored);
   };
 }
 
 el('printBtn').onclick = () => {
+  const t = messages[currentLang()];
+  const res = calculateEosRaw(state);
+  if (!res.actionsAllowed) {
+    showToast(t.actionBlockedInvalid);
+    return;
+  }
   window.print();
 };
 
@@ -389,7 +523,11 @@ const shareBtn = el('shareBtn');
 if (shareBtn) {
   shareBtn.onclick = async () => {
     const t = messages[currentLang()];
-    const res = calculateEos(state);
+    const res = calculateEosRaw(state);
+    if (!res.actionsAllowed) {
+      showToast(t.actionBlockedInvalid);
+      return;
+    }
     const summary = buildShareSummary(res, t);
     const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
     if (typeof navigator.share === 'function') {

@@ -1,16 +1,29 @@
 'use strict';
 
-// UAE End of Service Gratuity (EOS) calculation engine.
+// UAE End of Service Gratuity (EOS) compatibility engine backed by calculator-kit (L1 JSON DAG).
 // UAE Federal Decree-Law No. 33 of 2021 (Article 51) & Cabinet Resolution No. 1 of 2022.
-// All monetary amounts are computed in integer fils (1 AED = 100 fils) for zero rounding drift.
+// Delegates all statutory math, date spans, and rounding to the locked BigInt runtime
+// in calc-kit.js + calc-descriptor.js (zero floating-point drift, 100% single-repo self-contained).
+
+const _eosKit = (typeof globalThis !== 'undefined' && globalThis.CalculatorKit)
+  ? globalThis.CalculatorKit
+  : require('./calc-kit.js');
+const _eosDescriptor = (typeof globalThis !== 'undefined' && globalThis.CalculatorDescriptor)
+  ? globalThis.CalculatorDescriptor
+  : require('./calc-descriptor.js');
+const _eosEngine = _eosKit.createCalculatorEngine(_eosDescriptor);
 
 const LAW_META = Object.freeze({
-  region: 'AE',
-  taxYear: '2025-2026',
-  effectiveFrom: '2022-02-02',
-  reviewDue: '2027-06-30',
-  authority: 'UAE Ministry of Human Resources and Emiratisation (MoHRE)',
-  officialUrl: 'https://www.mohre.gov.ae/en/laws-and-regulations/laws.aspx'
+  region: _eosDescriptor.LAW_META.region,
+  jurisdiction: _eosDescriptor.LAW_META.jurisdiction,
+  taxYear: _eosDescriptor.LAW_META.taxYear,
+  effectiveFrom: _eosDescriptor.LAW_META.effectiveFrom,
+  effectiveTo: _eosDescriptor.LAW_META.effectiveTo,
+  reviewDue: _eosDescriptor.LAW_META.reviewDue,
+  authority: _eosDescriptor.LAW_META.authority,
+  officialUrl: _eosDescriptor.LAW_META.officialUrl,
+  checkedAt: _eosDescriptor.LAW_META.checkedAt,
+  timeZone: _eosDescriptor.LAW_META.timeZone
 });
 
 const MS_PER_DAY = 86_400_000;
@@ -29,19 +42,9 @@ const SAMPLE_INPUT = Object.freeze({
 });
 
 function parseIsoDateUtc(value) {
-  if (typeof value !== 'string') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-  if (!m) return null;
-  const year = Number(m[1]);
-  const month = Number(m[2]);
-  const day = Number(m[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const utc = Date.UTC(year, month - 1, day);
-  const check = new Date(utc);
-  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
-    return null;
-  }
-  return utc;
+  const parsed = _eosKit.parseStrictIsoDate(value);
+  if (parsed.status !== 'ok') return null;
+  return parsed.value.dayIndex * MS_PER_DAY;
 }
 
 function formatUtcIsoDate(utcMs) {
@@ -59,18 +62,36 @@ function addDaysUtcIso(isoDate, deltaDays) {
 }
 
 function isLawReviewDue(now = new Date(), meta = LAW_META) {
-  const dueUtc = parseIsoDateUtc(meta?.reviewDue);
-  if (dueUtc === null) return false;
   const d = now instanceof Date ? now : new Date(now);
   if (Number.isNaN(d.getTime())) return false;
-  const todayUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  return todayUtc > dueUtc;
+  return Boolean(_eosKit.checkLawReviewDue(meta, d).due);
 }
 
 function toFils(aedValue, fallback = 0) {
+  if (typeof aedValue === 'string') {
+    const trimmed = aedValue.trim();
+    if (!trimmed) return fallback;
+    const parsed = _eosKit.parseStrictInputNumber(trimmed, {
+      digits: 2,
+      decimal: '.',
+      group: ',',
+      allowGrouping: true,
+      signed: false,
+      min: 0n,
+      max: BigInt(MAX_SALARY_FILS)
+    });
+    if (parsed.status === 'ok') return Number(parsed.value);
+    const num = Number(trimmed.replaceAll(',', ''));
+    if (!Number.isFinite(num)) return fallback;
+    const big = _eosKit.roundMajorNumberToMinorBigInt(Math.min(MAX_SALARY_FILS / 100, Math.max(0, num)), 2, 'HALF_UP');
+    return Math.min(MAX_SALARY_FILS, Math.max(0, Number(big)));
+  }
   const n = Number(aedValue);
   if (!Number.isFinite(n)) return fallback;
-  return Math.min(MAX_SALARY_FILS, Math.max(0, Math.round(n * 100)));
+  if (n <= 0) return 0;
+  if (n >= MAX_SALARY_FILS / 100) return MAX_SALARY_FILS;
+  const big = _eosKit.roundMajorNumberToMinorBigInt(n, 2, 'HALF_UP');
+  return Math.min(MAX_SALARY_FILS, Math.max(0, Number(big)));
 }
 
 function clampInt(value, min, max, fallback = 0) {
@@ -83,8 +104,8 @@ function normalizeInput(raw = {}) {
   const basicSalaryFils = toFils(raw.basicSalaryAed, toFils(SAMPLE_INPUT.basicSalaryAed));
   const allowancesFils = toFils(raw.allowancesAed, 0);
   const deductionsFils = toFils(raw.deductionsAed, 0);
-  const startDate = parseIsoDateUtc(raw.startDate) !== null ? raw.startDate.trim() : SAMPLE_INPUT.startDate;
-  const endDate = parseIsoDateUtc(raw.endDate) !== null ? raw.endDate.trim() : SAMPLE_INPUT.endDate;
+  const startDate = parseIsoDateUtc(raw.startDate) !== null ? String(raw.startDate).trim() : SAMPLE_INPUT.startDate;
+  const endDate = parseIsoDateUtc(raw.endDate) !== null ? String(raw.endDate).trim() : SAMPLE_INPUT.endDate;
   const unpaidLeaveDays = clampInt(raw.unpaidLeaveDays, 0, MAX_UNPAID_DAYS, 0);
   return {
     basicSalaryAed: basicSalaryFils / 100,
@@ -108,112 +129,151 @@ function decomposeServiceDays(netDays) {
   return { years, months, days };
 }
 
-function calculateEos(rawInput = {}) {
-  const input = normalizeInput(rawInput);
-  const startUtc = parseIsoDateUtc(input.startDate);
-  const endUtc = parseIsoDateUtc(input.endDate);
-  const dateOrderValid = startUtc !== null && endUtc !== null && endUtc >= startUtc;
+function formatInputStringsFromNormalized(input) {
+  return {
+    basicSalaryAed: _eosKit.formatMinorToDecimalString(BigInt(input.basicSalaryFils), 2, '.'),
+    allowancesAed: _eosKit.formatMinorToDecimalString(BigInt(input.allowancesFils), 2, '.'),
+    startDate: input.startDate,
+    endDate: input.endDate,
+    unpaidLeaveDays: String(input.unpaidLeaveDays),
+    deductionsAed: _eosKit.formatMinorToDecimalString(BigInt(input.deductionsFils), 2, '.')
+  };
+}
 
-  // UAE MoHRE service period includes start and end calendar dates (+1 day).
-  const grossDays = dateOrderValid ? Math.round((endUtc - startUtc) / MS_PER_DAY) + 1 : 0;
-  const unpaidAppliedDays = Math.min(grossDays, input.unpaidLeaveDays);
-  const netDays = Math.max(0, grossDays - unpaidAppliedDays);
-  const serviceYears = netDays / DAYS_PER_YEAR;
-  const duration = decomposeServiceDays(netDays);
-
-  const basicFils = input.basicSalaryFils;
-  const allowancesFils = input.allowancesFils;
-  const totalWageFils = basicFils + allowancesFils;
-  const dailyBasicFils = Math.round(basicFils / 30);
-  const capFils = totalWageFils * 24;
-
-  const eligible = dateOrderValid && netDays >= DAYS_PER_YEAR && basicFils > 0;
-
-  let tier1Days = 0;
-  let tier2Days = 0;
-  let tier1Years = 0;
-  let tier2Years = 0;
-  let tier1GratuityDays = 0;
-  let tier2GratuityDays = 0;
-  let totalGratuityDays = 0;
-  let tier1Fils = 0;
-  let tier2Fils = 0;
-  let uncappedFils = 0;
-  let capped = false;
-  let cappedFils = 0;
-  let capTrimmedFils = 0;
-  let deductionsAppliedFils = 0;
-  let netPayableFils = 0;
-  let status = 'eligible_tier1';
-
-  if (!dateOrderValid) {
-    status = 'invalid_dates';
-  } else if (basicFils <= 0) {
-    status = 'no_salary';
-  } else if (netDays < DAYS_PER_YEAR) {
-    status = 'ineligible_under_1yr';
-  } else {
-    tier1Days = Math.min(netDays, TIER1_DAYS_LIMIT);
-    tier2Days = Math.max(0, netDays - TIER1_DAYS_LIMIT);
-    tier1Years = tier1Days / DAYS_PER_YEAR;
-    tier2Years = tier2Days / DAYS_PER_YEAR;
-    tier1GratuityDays = tier1Years * 21;
-    tier2GratuityDays = tier2Years * 30;
-    totalGratuityDays = tier1GratuityDays + tier2GratuityDays;
-
-    // Zero-drift integer fils conservation: tier1Fils + tier2Fils === uncappedFils.
-    uncappedFils = Math.round((basicFils * totalGratuityDays) / 30);
-    if (tier2Days === 0) {
-      tier1Fils = uncappedFils;
-      tier2Fils = 0;
-    } else {
-      tier1Fils = Math.round((basicFils * tier1GratuityDays) / 30);
-      tier2Fils = uncappedFils - tier1Fils;
-    }
-
-    capped = uncappedFils > capFils;
-    cappedFils = Math.min(uncappedFils, capFils);
-    capTrimmedFils = uncappedFils - cappedFils;
-    deductionsAppliedFils = Math.min(cappedFils, input.deductionsFils);
-    netPayableFils = cappedFils - deductionsAppliedFils;
-
-    if (capped) status = 'capped_2yr';
-    else if (tier2Days > 0) status = 'eligible_tier2';
-    else status = 'eligible_tier1';
+function mapEngineResult(evalRes, fallbackInput) {
+  if (!evalRes.actionsAllowed || !evalRes.snapshot) {
+    const isDateOrder = evalRes.reason === 'non-positive-span' || evalRes.reason === 'end-before-start';
+    const isDateField = evalRes.errorField === 'startDate' || evalRes.errorField === 'endDate';
+    const basicFils = fallbackInput ? fallbackInput.basicSalaryFils : 0;
+    const allowancesFils = fallbackInput ? fallbackInput.allowancesFils : 0;
+    const totalWageFils = basicFils + allowancesFils;
+    const dailyBasicFils = basicFils > 0
+      ? Number(_eosKit.divRoundBigInt(BigInt(basicFils), 30n, 'HALF_UP'))
+      : 0;
+    const capFils = totalWageFils * 24;
+    return {
+      input: fallbackInput || normalizeInput({}),
+      actionsAllowed: false,
+      errorField: evalRes.errorField || null,
+      reason: evalRes.reason || 'invalid',
+      dateOrderValid: !isDateOrder && !isDateField,
+      eligible: false,
+      status: isDateOrder || isDateField ? 'invalid_dates' : 'invalid_input',
+      grossDays: 0,
+      unpaidAppliedDays: 0,
+      netDays: 0,
+      serviceYears: 0,
+      duration: { years: 0, months: 0, days: 0 },
+      dailyBasicFils,
+      totalWageFils,
+      capFils,
+      tier1Days: 0,
+      tier2Days: 0,
+      tier1Years: 0,
+      tier2Years: 0,
+      tier1GratuityDays: 0,
+      tier2GratuityDays: 0,
+      totalGratuityDays: 0,
+      tier1Fils: 0,
+      tier2Fils: 0,
+      uncappedFils: 0,
+      capped: false,
+      cappedFils: 0,
+      capTrimmedFils: 0,
+      deductionsAppliedFils: 0,
+      netPayableFils: 0,
+      capProgressPct: 0
+    };
   }
 
-  const capProgressPct = capFils > 0 ? Math.min(100, Math.round((uncappedFils / capFils) * 1000) / 10) : 0;
+  const o = evalRes.snapshot.outputs;
+  const netDays = Number(o.netDays);
+  const tier1Days = Number(o.tier1Days);
+  const tier2Days = Number(o.tier2Days);
+  const tier1Years = tier1Days / DAYS_PER_YEAR;
+  const tier2Years = tier2Days / DAYS_PER_YEAR;
 
   return {
-    input,
-    dateOrderValid,
-    eligible,
-    status,
-    grossDays,
-    unpaidAppliedDays,
+    input: fallbackInput,
+    actionsAllowed: true,
+    errorField: null,
+    reason: null,
+    dateOrderValid: true,
+    eligible: Boolean(o.eligible),
+    status: String(o.statusCode),
+    grossDays: Number(o.grossDays),
+    unpaidAppliedDays: Number(o.unpaidAppliedDays),
     netDays,
-    serviceYears,
-    duration,
-    dailyBasicFils,
-    totalWageFils,
-    capFils,
+    serviceYears: netDays / DAYS_PER_YEAR,
+    duration: decomposeServiceDays(netDays),
+    dailyBasicFils: Number(o.dailyBasicFils),
+    totalWageFils: Number(o.totalWageFils),
+    capFils: Number(o.capFils),
     tier1Days,
     tier2Days,
     tier1Years,
     tier2Years,
-    tier1GratuityDays,
-    tier2GratuityDays,
-    totalGratuityDays,
-    tier1Fils,
-    tier2Fils,
-    uncappedFils,
-    capped,
-    cappedFils,
-    capTrimmedFils,
-    deductionsAppliedFils,
-    netPayableFils,
-    capProgressPct
+    tier1GratuityDays: Number(o.tier1GratuityDaysMilli) / 1000,
+    tier2GratuityDays: Number(o.tier2GratuityDaysMilli) / 1000,
+    totalGratuityDays: Number(o.totalGratuityDaysMilli) / 1000,
+    tier1Fils: Number(o.tier1Fils),
+    tier2Fils: Number(o.tier2Fils),
+    uncappedFils: Number(o.uncappedFils),
+    capped: Boolean(o.capped),
+    cappedFils: Number(o.cappedFils),
+    capTrimmedFils: Number(o.capTrimmedFils),
+    deductionsAppliedFils: Number(o.deductionsAppliedFils),
+    netPayableFils: Number(o.netPayableFils),
+    capProgressPct: Number(o.capProgressPctTenths) / 10
   };
+}
+
+// Strict raw-string evaluation for interactive UI (retracting outputs on malformed/out-of-range inputs).
+function calculateEosRaw(rawFields = {}) {
+  const stringInputs = {
+    basicSalaryAed: String(rawFields.basicSalaryAed ?? ''),
+    allowancesAed: String(rawFields.allowancesAed ?? ''),
+    startDate: String(rawFields.startDate ?? ''),
+    endDate: String(rawFields.endDate ?? ''),
+    unpaidLeaveDays: String(rawFields.unpaidLeaveDays ?? ''),
+    deductionsAed: String(rawFields.deductionsAed ?? '')
+  };
+  const evalRes = _eosEngine.evaluate(stringInputs, {
+    evaluationDate: _eosDescriptor.LAW_META.effectiveFrom
+  });
+  const basicP = _eosKit.parseStrictInputNumber(stringInputs.basicSalaryAed, {
+    digits: 2, decimal: '.', group: ',', allowGrouping: true, signed: false, min: 0n, max: BigInt(MAX_SALARY_FILS)
+  });
+  const allowP = _eosKit.parseStrictInputNumber(stringInputs.allowancesAed || '0', {
+    digits: 2, decimal: '.', group: ',', allowGrouping: true, signed: false, min: 0n, max: BigInt(MAX_SALARY_FILS)
+  });
+  const dedP = _eosKit.parseStrictInputNumber(stringInputs.deductionsAed || '0', {
+    digits: 2, decimal: '.', group: ',', allowGrouping: true, signed: false, min: 0n, max: BigInt(MAX_SALARY_FILS)
+  });
+  const unpaidP = _eosKit.parseStrictInputNumber(stringInputs.unpaidLeaveDays || '0', {
+    digits: 0, decimal: '.', group: ',', allowGrouping: false, signed: false, min: 0n, max: BigInt(MAX_UNPAID_DAYS)
+  });
+  const safeInput = {
+    basicSalaryAed: basicP.status === 'ok' ? Number(basicP.value) / 100 : 0,
+    allowancesAed: allowP.status === 'ok' ? Number(allowP.value) / 100 : 0,
+    deductionsAed: dedP.status === 'ok' ? Number(dedP.value) / 100 : 0,
+    basicSalaryFils: basicP.status === 'ok' ? Number(basicP.value) : 0,
+    allowancesFils: allowP.status === 'ok' ? Number(allowP.value) : 0,
+    deductionsFils: dedP.status === 'ok' ? Number(dedP.value) : 0,
+    startDate: parseIsoDateUtc(stringInputs.startDate) !== null ? stringInputs.startDate.trim() : '',
+    endDate: parseIsoDateUtc(stringInputs.endDate) !== null ? stringInputs.endDate.trim() : '',
+    unpaidLeaveDays: unpaidP.status === 'ok' ? Number(unpaidP.value) : 0
+  };
+  return mapEngineResult(evalRes, safeInput);
+}
+
+// Legacy-compatible calculation API delegating deterministically to calculator-kit.
+function calculateEos(rawInput = {}) {
+  const input = normalizeInput(rawInput);
+  const evalRes = _eosEngine.evaluate(formatInputStringsFromNormalized(input), {
+    evaluationDate: _eosDescriptor.LAW_META.effectiveFrom
+  });
+  return mapEngineResult(evalRes, input);
 }
 
 if (typeof module !== 'undefined') {
@@ -229,6 +289,7 @@ if (typeof module !== 'undefined') {
     toFils,
     normalizeInput,
     decomposeServiceDays,
+    calculateEosRaw,
     calculateEos
   };
 }

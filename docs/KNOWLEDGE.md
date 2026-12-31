@@ -1,6 +1,6 @@
 # ae-gratuity-eos 專案知識庫
 
-> 最後壓縮日期：2026-12-28
+> 最後壓縮日期：2027-01-01
 > 本檔為 `ae-gratuity-eos` 專案專屬知識（壓縮後 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -25,6 +25,9 @@
 - **2026-12-28｜法定 2 年上限（Art. 51(6)）的真實觸發點與津貼取捨**：第 51 條計酬基數使用「月基本薪資（Basic Salary ÷ 30）」，但第 51(6) 條 2 年總上限（`24 × Total Wage`）條文口徑為總薪資（Basic + 固定津貼）。若津貼為 `0`，純按 21 天×5 年 + 30 天×(N-5) 須滿 **25.5 年**（共 720 天薪資）才會撞到 24 個月上限；因此預設範例將固定津貼設為 `0`（進階區可另填），並把長期上限情境鈕設為 `26 yrs (Cap)` 以確保點擊後可真實演示上限裁切效果。
 - **2026-12-28｜Beta 期雙語豁免（`ar` + `en`）**：依 `languages.md` 允許 `(A)` 類硬法規工具於 Beta 期先實作當地官方語言＋英文，但摘 `Beta` 轉正式版時須補齊全 18 語介面；公開目錄 `tools/directory-names.json` 已於首版備齊全 18 語在地名稱。
 - **2026-12-28｜為何隱私分享不將薪資寫入 URL Hash**：月薪與服務日期屬於個人敏感財務資訊，因此主頁 `#shareBtn` 僅複製／分享「計算結果與年資摘要 + 乾淨工具網址」，不將輸入參數編碼進 URL，嚴守零隱私外洩底線。
+- **2027-01-01｜為何改用 `calculator-kit` 純 L1 JSON DAG（零重複公式）與保留 `calc.js` 薄相容層**：`calc-kit.js`＋`calc-descriptor.js` 以 `BigInt` 精確分子分母 `mulDivRound(basicFils, num, 10950, 'HALF_UP')` 運算（10,200 組三方對拍抓出並修正舊版 IEEE-754 浮點誤差 `R-8085`：`50,156.11 AED` / `5,320` 淨天數精確為 `65,580,831.5` fils，舊版誤捨為 `65,580,831`，新版正確進位為 `65,580,832`）；`calc.js` 轉作薄相容轉接層，確保 100% 單庫自足（R236）與既有測試無損延續。
+- **2027-01-01｜為何 `effectiveTo` 停在 `2026-12-31` 且 `reviewDue` 校正為 `2027-01-15`（不自動順延）**：對齊 `docs/LAW-SPEC.md` 核定窗口與 `Asia/Dubai` 時區；換代嚴禁順延覆核日，且 `app.js` 暫沿用有效基準日（`effectiveFrom`）評估以免 `2027-01-01` 後誤鎖試算，逾期後改以黃條提示並維持開放試算。
+- **2027-01-01｜`v1 ↔ v2` 雙向無損遷移鏡像與無效輸入不寫入儲存**：`createRevisionSafeStorage` 將既有用戶的 `ae-gratuity-eos.state.v1` 無損遷移至 `v2` 並同步回寫鏡像（供安全回退）；編輯途中出現非法值（如逆序日期、三位小數、負數）時即時撤回所有輸出並禁用分享／列印，但不把錯誤狀態覆寫進持久化儲存。
 
 ## ⭐ 第三層：核心決策與踩坑解法
 
@@ -35,6 +38,8 @@
 ### 踩坑與解法
 - **2026-12-28｜RTL 下 `dir="ltr"` 包覆阿文單位導致 Bidi 順序顛倒**：外層標籤若強設 `dir="ltr"` 卻填入阿文單位（如 `سنة`、`يوم`），瀏覽器會把數字與文字顛倒排列；解法為外層設 `dir="auto"`，並以 `document.createElement('bdi')`（設 `dir="ltr"`）僅包覆數字與算式片段，完全消滅 Bidi 錯序。`[promote:global]`
 - **2026-12-28｜`@media screen` 限縮 `[hidden]` 與列印扣減列漏出**：若專案並未對 `[hidden]` 元素在 `@media print` 解除隱藏，將 `[hidden] { display: none !important; }` 限縮在 `@media screen` 反而會讓 `.bd-row { display: flex; }` 在列印時蓋掉未觸發之 `[hidden]` 扣減列；無特殊列印顯露需求時保持全域 `[hidden] { display: none !important; }` 即可兼顧兩端。
+- **2027-01-01｜`calculator-kit` 拓撲排序不掃描 `const.value` 的避坑解法**：`validate.mjs` 的 `extractRefs` 不掃描 `const` 節點的 `value` 欄位，直接寫 `op: "const", value: "$n.span.calendarDays"` 無法保證拓撲排序在 `span` 之後；改用 `op: "math.add", args: ["$n.span.calendarDays", { "int": "0" }]` 即可確保 DAG 依賴完整追蹤。
+- **2027-01-01｜`AE-GRATUITY-EOS-P2-001` 未滿 1 年顯示定案**：`netDays < 365` 時不再以近似月份 `0 yrs 12 mos` 誤導讀者，直接顯示淨天數與距滿一年剩餘天數（`364 days · 1 day(s) to one year` / 阿文 `يوم حتى إكمال سنة`）；日期無效時顯示 `—`。
 
 ### 🚫 故意不做／已否決方案
 - **2026-12-28｜不強行合併 DIFC/ADGM DEWS 儲蓄基金制**：DIFC/ADGM 屬獨立普通法金融自由區，提撥費率（5.83% / 8.33%）與聯邦第 33/2021 號法令完全不同；為保 80/20 純粹性，首版聚焦聯邦私營部門第 51 條並於免責聲明明確界定適用邊界。

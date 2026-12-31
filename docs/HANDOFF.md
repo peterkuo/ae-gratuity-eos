@@ -55,3 +55,19 @@
 - **正式網址**：https://peterkuo.github.io/ae-gratuity-eos/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs ae-gratuity-eos --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 A 軌同位取代（`calculator-kit` v1.1.0）
+
+- **換代版本**：`v002 · Beta`（對應 `origin/main` 的 `v001` 依 `prepare-preview.mjs` 正常進版至 `v002`）。
+- **法規書 R0 雙核**：`node tools/check-law-spec.mjs ae-gratuity-eos --require-r0-verified` → **PASS (`R0-VERIFIED`, 2 來源 / 5 獨立手算 / 2 覆核紀錄)**；對齊 `effectiveFrom: 2022-02-02`、`effectiveTo: 2026-12-31`、`reviewDue: 2027-01-15`（`Asia/Dubai`，不自動順延；後續跨年 2027 須另查官方來源更新 `ruleSets`）。
+- **承接既有未提交修正**：100% 保留工作樹原 `AE-GRATUITY-EOS-P2-001`（`netDays < 365` 顯示 `364 days · 1 day(s) to one year` / 阿文 `يوم حتى إكمال سنة`）與既有 4 項核心賣點（固定津貼 2 年上限基數、Art. 51(4) 無薪假扣減、Art. 51(7) 依法抵銷、A4 對帳單與英阿雙語 RTL）。
+- **Parity Matrix**：
+  - `improved`：基本月薪／津貼／抵銷／日期運算全數改由純 L1 JSON DAG（`tools/calculator-kit/descriptor.json` → `calc-kit.js` / `calc-descriptor.js`）以 `BigInt` 精確分數 `mulDivRound(..., 10950, 'HALF_UP')` 執行；`.chip-row` gap 由 `2px` 調至 `6px` 降低誤觸；非法輸入統一撤回金額並禁用 `Share` / `Print`（附 `aria-invalid` 柔和紅框）；儲存改用 `createRevisionSafeStorage` 無損遷移 `ae-gratuity-eos.state.v1` ↔ `v2` 並防壞 JSON／未來 schemaVersion 覆寫。
+  - `corrected`：`LAW_META.reviewDue` 由 `2027-06-30` 校正對齊 `docs/LAW-SPEC.md` 的 `2027-01-15`（`Asia/Dubai`）；修正 `index.html` 靜態預設文字 `93,750.00 AED` → `79,993.15 AED`；修正舊引擎 IEEE-754 浮點 `.5` fil 捨入誤差（`R-8085`：`50,156.11 AED`, `2002-11-13`..`2019-01-13`, `586` 無薪假, `0.81` 扣抵 → `65,580,832` fils uncapped / `65,580,751` fils net）。
+  - `preserved`：`calc.js` 作為薄相容層完整保留舊 API 匯出；`manifest.webmanifest`（`scope/start_url: "./"`）、`sw.js`（新增 `./calc-kit.js` 與 `./calc-descriptor.js`）、`offline.html`（已重建）、`#moreApps`、`R053` 隱私零薪資 URL 分享、`ar`/`en` 雙語 RTL 與 `<bdi dir="ltr">` 隔離全數保留。
+- **全套驗收結果**：
+  - **三方對拍（舊引擎 × 新引擎 × 獨立 BigInt Oracle）**：**10,200 組全過**（`oracleVerifiedCount: 10,200`, `dualEngineMatchedCount: 10,199`, `regressions: 0`, `legacyBugsFixed: 1 [R-8085]`, `bothWrong: 0`, `unresolved: 0`, `invariants: 51,000/51,000`, `metamorphic: 200/200`, `mutations caught: 6/6`）。
+  - **`node --test tools/verify.mjs`**：**25 / 25 PASS**（原 20 項全留＋新增 Oracle 全案、`R-8085`、`AE-GRATUITY-EOS-P2-001` 邊界、無效撤回與守恆、`v1 ↔ v2` 無損遷移與回退往返）。
+  - **`verify-calc-app.mjs ae-gratuity-eos --require-law-spec --smoke`**：**PASS (`ok: true`, 6.58s, 16 file Oracles, 6 R230 checks, `stability-lint --strict`: 0 error / 0 warn, `stability-smoke`: 8/8 gates)**。
+  - **雙端與離線截圖自評（評審團 2.1）**：**94 / 100（0 P0 / 0 P1）** — 桌機 `1280×800` `shRatio = 1.02`、`headerH = 44px`、`chipGap = 6px`；手機 `390×844` en/ar `headerH = 49px`、`scrollW === 390` 零溢位；`364d` 顯示 `364 days · 1 day(s) to one year`；逆序日期全欄位撤回成 `—` 且 `shareBtn`/`printBtn` 禁用；`26 yrs` 封頂裁切 `-5,000.00 AED` → `240,000.00 AED`；`offline.html` `file://` 與真實瀏覽器 `v1 → v2` 遷移驗證全過、0 console/pageerror。
+- **跨年待辦**：`ruleSets` 覆蓋至 `2026-12-31`（`reviewDue: 2027-01-15`）；逾期後會顯示低調黃條並保持開放試算，跨年度法規更新須另行查證官方來源後再修訂 `descriptor.json`。

@@ -38,9 +38,16 @@ test('(A)-class AE region-locked ar + en languages, complete labels and primary 
 
 test('LAW_META, reviewDue banner trigger, and UAE Decree-Law 33/2021 calculation accuracy', () => {
   assert.equal(calc.LAW_META.region, 'AE');
+  assert.equal(calc.LAW_META.effectiveFrom, '2022-02-02');
+  assert.equal(calc.LAW_META.effectiveTo, '2026-12-31');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.equal(calc.LAW_META.timeZone, 'Asia/Dubai');
   assert.ok(calc.LAW_META.taxYear && calc.LAW_META.effectiveFrom && calc.LAW_META.reviewDue);
   assert.ok(calc.LAW_META.authority && calc.LAW_META.officialUrl.startsWith('https://'));
   assert.equal(calc.isLawReviewDue(new Date('2026-12-28T00:00:00Z')), false);
+  // Asia/Dubai (UTC+4): 2027-01-15 19:00Z = 2027-01-15 23:00 GST; 20:00Z = 2027-01-16 00:00 GST
+  assert.equal(calc.isLawReviewDue(new Date('2027-01-15T19:00:00Z')), false);
+  assert.equal(calc.isLawReviewDue(new Date('2027-01-15T20:00:00Z')), true);
   assert.equal(calc.isLawReviewDue(new Date('2028-01-01T00:00:00Z')), true);
 
   const page = read('index.html');
@@ -462,4 +469,171 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('calculator-kit independent Oracles pass 100% single-repo (R236)', () => {
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const descriptor = createRequire(import.meta.url)('../calc-descriptor.js');
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const engine = kit.createCalculatorEngine(descriptor);
+  assert.ok(oracleDoc.cases.length >= 10, 'Expected comprehensive independent Oracle suite');
+  for (const oc of oracleDoc.cases) {
+    const res = engine.evaluate(oc.input, oc.evaluationDate ? { evaluationDate: oc.evaluationDate } : {});
+    assert.equal(res.actionsAllowed, true, `Oracle ${oc.id} rejected: ${res.reason}`);
+    for (const [k, exp] of Object.entries(oc.expected)) {
+      const got = typeof res.snapshot.outputs[k] === 'bigint'
+        ? res.snapshot.outputs[k].toString()
+        : res.snapshot.outputs[k];
+      assert.deepEqual(got, exp, `Oracle ${oc.id}.${k} mismatch`);
+    }
+  }
+});
+
+test('legacy IEEE-754 half-fil regression (R-8085) stays exact HALF_UP', () => {
+  // Exact rational: 5,015,611 * (1,825*21 + 3,495*30) / 10,950 = 65,580,831.5 fils -> HALF_UP 65,580,832
+  const res = calc.calculateEosRaw({
+    basicSalaryAed: '50156.11',
+    allowancesAed: '7922.27',
+    startDate: '2002-11-13',
+    endDate: '2019-01-13',
+    unpaidLeaveDays: '586',
+    deductionsAed: '0.81'
+  });
+  assert.equal(res.actionsAllowed, true);
+  assert.equal(res.grossDays, 5906);
+  assert.equal(res.netDays, 5320);
+  assert.equal(res.tier1Fils, 17_554_639);
+  assert.equal(res.tier2Fils, 48_026_193);
+  assert.equal(res.tier1Fils + res.tier2Fils, res.uncappedFils);
+  assert.equal(res.uncappedFils, 65_580_832);
+  assert.equal(res.netPayableFils, 65_580_751);
+});
+
+test('under-1-year display threshold (AE-GRATUITY-EOS-P2-001) covers 359/360/364/365/366 and unpaid leave', () => {
+  for (const [endDate, unpaid, expectedDays, expectedEligible] of [
+    ['2025-12-25', '0', 359, false],
+    ['2025-12-26', '0', 360, false],
+    ['2025-12-30', '0', 364, false],
+    ['2025-12-31', '5', 360, false],
+    ['2025-12-31', '0', 365, true],
+    ['2026-01-01', '0', 366, true]
+  ]) {
+    const res = calc.calculateEosRaw({
+      basicSalaryAed: '15000.00',
+      allowancesAed: '0.00',
+      startDate: '2025-01-01',
+      endDate,
+      unpaidLeaveDays: unpaid,
+      deductionsAed: '0.00'
+    });
+    assert.equal(res.netDays, expectedDays);
+    assert.equal(res.eligible, expectedEligible);
+    if (!expectedEligible) assert.equal(res.netPayableFils, 0);
+    else assert.ok(res.netPayableFils > 0);
+  }
+  const appCode = read('app.js');
+  assert.match(appCode, /res\.netDays < DAYS_PER_YEAR/);
+  assert.match(appCode, /DAYS_PER_YEAR - res\.netDays/);
+  assert.match(appCode, /t\.daysUntilYear/);
+});
+
+test('invalid inputs retract derived actions and conservation invariants hold', () => {
+  const invalidCases = [
+    { basicSalaryAed: '', allowancesAed: '0', startDate: '2025-01-01', endDate: '2025-12-31', unpaidLeaveDays: '0', deductionsAed: '0' },
+    { basicSalaryAed: '-1', allowancesAed: '0', startDate: '2025-01-01', endDate: '2025-12-31', unpaidLeaveDays: '0', deductionsAed: '0' },
+    { basicSalaryAed: '1000.123', allowancesAed: '0', startDate: '2025-01-01', endDate: '2025-12-31', unpaidLeaveDays: '0', deductionsAed: '0' },
+    { basicSalaryAed: '10000000.01', allowancesAed: '0', startDate: '2025-01-01', endDate: '2025-12-31', unpaidLeaveDays: '0', deductionsAed: '0' },
+    { basicSalaryAed: '15000', allowancesAed: '0', startDate: '2025-12-31', endDate: '2025-01-01', unpaidLeaveDays: '0', deductionsAed: '0' },
+    { basicSalaryAed: '15000', allowancesAed: '0', startDate: '2025-01-01', endDate: '2025-02-30', unpaidLeaveDays: '0', deductionsAed: '0' },
+    { basicSalaryAed: '15000', allowancesAed: '0', startDate: '2025-01-01', endDate: '2025-12-31', unpaidLeaveDays: '-2', deductionsAed: '0' },
+    { basicSalaryAed: '15000', allowancesAed: '0', startDate: '2025-01-01', endDate: '2025-12-31', unpaidLeaveDays: '0', deductionsAed: '-5' }
+  ];
+  for (const inp of invalidCases) {
+    const r = calc.calculateEosRaw(inp);
+    assert.equal(r.actionsAllowed, false, `Expected retraction for ${JSON.stringify(inp)}`);
+    assert.equal(r.netPayableFils, 0);
+  }
+  // Conservation & metamorphic allowance monotonicity
+  const base = calc.calculateEosRaw({ basicSalaryAed: '10000', allowancesAed: '0', startDate: '2000-01-01', endDate: '2025-12-31', unpaidLeaveDays: '0', deductionsAed: '1234.56' });
+  const lifted = calc.calculateEosRaw({ basicSalaryAed: '10000', allowancesAed: '5000', startDate: '2000-01-01', endDate: '2025-12-31', unpaidLeaveDays: '0', deductionsAed: '1234.56' });
+  for (const r of [base, lifted]) {
+    assert.equal(r.tier1Fils + r.tier2Fils, r.uncappedFils);
+    assert.equal(r.cappedFils + r.capTrimmedFils, r.uncappedFils);
+    assert.equal(r.netPayableFils + r.deductionsAppliedFils, r.cappedFils);
+  }
+  assert.equal(lifted.uncappedFils, base.uncappedFils);
+  assert.ok(lifted.netPayableFils > base.netPayableFils);
+});
+
+test('non-destructive storage migration v1 -> v2, corrupt/future guard, and rollback round-trip', () => {
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const map = new Map();
+  const adapter = {
+    get: k => (map.has(k) ? map.get(k) : null),
+    set: (k, v) => { map.set(k, String(v)); return true; },
+    remove: k => { map.delete(k); return true; }
+  };
+  const v1Key = 'ae-gratuity-eos.state.v1';
+  const v2Key = 'ae-gratuity-eos.state.v2';
+  const validateV2 = o => Boolean(
+    o && o.schemaVersion === 2 &&
+    typeof o.basicSalaryAed === 'number' && o.basicSalaryAed >= 0 &&
+    typeof o.allowancesAed === 'number' && o.allowancesAed >= 0 &&
+    typeof o.deductionsAed === 'number' && o.deductionsAed >= 0 &&
+    Number.isInteger(o.unpaidLeaveDays) && o.unpaidLeaveDays >= 0 &&
+    calc.parseIsoDateUtc(o.startDate) !== null && calc.parseIsoDateUtc(o.endDate) !== null
+  );
+  const transformV1ToV2 = v1 => {
+    const n = calc.normalizeInput(v1);
+    return { schemaVersion: 2, basicSalaryAed: n.basicSalaryAed, allowancesAed: n.allowancesAed, startDate: n.startDate, endDate: n.endDate, unpaidLeaveDays: n.unpaidLeaveDays, deductionsAed: n.deductionsAed };
+  };
+  const projectV2ToV1 = v2 => ({
+    lossless: validateV2(v2),
+    v1State: { basicSalaryAed: v2.basicSalaryAed, allowancesAed: v2.allowancesAed, startDate: v2.startDate, endDate: v2.endDate, unpaidLeaveDays: v2.unpaidLeaveDays, deductionsAed: v2.deductionsAed, schemaVersion: 1 }
+  });
+  const makeStore = () => kit.createRevisionSafeStorage({
+    appId: 'ae-gratuity-eos', legacyKey: v1Key, v2Key, targetSchemaVersion: 2,
+    defaultState: { schemaVersion: 2, ...calc.SAMPLE_INPUT },
+    validateV2, transformV1ToV2, projectV2ToV1, adapter
+  });
+
+  // 1. Seed legacy v1 -> migrate to v2
+  map.set(v1Key, JSON.stringify({ basicSalaryAed: 12000, allowancesAed: 2000, startDate: '2021-01-01', endDate: '2026-06-30', unpaidLeaveDays: 10, deductionsAed: 500, schemaVersion: 1 }));
+  const s1 = makeStore();
+  const r1 = s1.load();
+  assert.equal(r1.status, 'migrated-v1-to-v2');
+  assert.equal(r1.state.basicSalaryAed, 12000);
+  assert.equal(r1.state.allowancesAed, 2000);
+
+  // 2. Edit in v2 -> mirrors losslessly to v1
+  const edited = { ...r1.state, basicSalaryAed: 18500, deductionsAed: 750 };
+  const saveRes = s1.save(edited);
+  assert.equal(saveRes.saved, true);
+  assert.equal(JSON.parse(map.get(v1Key)).basicSalaryAed, 18500);
+
+  // 3. Simulate rollback to v1 & user edits under v1 -> re-upgrade picks up v1 edit
+  map.delete(v2Key);
+  const rolledV1 = JSON.parse(map.get(v1Key));
+  rolledV1.basicSalaryAed = 22000;
+  map.set(v1Key, JSON.stringify(rolledV1));
+  const r2 = makeStore().load();
+  assert.equal(r2.status, 'migrated-v1-to-v2');
+  assert.equal(r2.state.basicSalaryAed, 22000);
+  assert.equal(r2.state.deductionsAed, 750);
+
+  // 4. Corrupt v2 JSON is preserved, never overwritten by v1
+  map.set(v2Key, '{corrupt');
+  const sBad = makeStore();
+  const rBad = sBad.load();
+  assert.equal(rBad.status, 'corrupt-v2-preserved');
+  assert.equal(map.get(v2Key), '{corrupt');
+  assert.equal(sBad.save(edited).saved, false);
+
+  // 5. Future schemaVersion v3 is preserved untouched
+  map.set(v2Key, JSON.stringify({ schemaVersion: 3, basicSalaryAed: 99999 }));
+  const sFuture = makeStore();
+  const rFuture = sFuture.load();
+  assert.equal(rFuture.status, 'unsupported-future-schema-preserved');
+  assert.equal(JSON.parse(map.get(v2Key)).schemaVersion, 3);
+  assert.equal(sFuture.save(edited).saved, false);
 });
