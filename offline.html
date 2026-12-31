@@ -1099,6 +1099,7 @@ footer a, summary { color: var(--accent); }
     <p data-text="fixedVersion"></p>
 
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
@@ -1133,7 +1134,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -1247,7 +1248,8 @@ const messages = {
     "guideRules3": "<strong>2-Year Cap &amp; Privacy:</strong> Total gratuity cannot exceed <strong>2 years of total wage</strong> (Art. 51(6)). All calculations run <strong>100% locally</strong> with zero server uploads.",
     "signEmployee": "Employee Signature / Date",
     "signEmployer": "Employer / HR Verification",
-    "officialLinkLabel": "MoHRE Official Reference"
+    "officialLinkLabel": "MoHRE Official Reference",
+    "shareApp": "Share this app"
   },
   "ar": {
     "name": "العربية",
@@ -1356,7 +1358,8 @@ const messages = {
     "guideRules3": "<strong>سقف السنتين والخصوصية:</strong> لا يتجاوز الإجمالي أجر سنتين (المادة 51/6). تجري جميع الحسابات <strong>محليًا 100%</strong> دون رفع أي بيانات.",
     "signEmployee": "توقيع الموظف / التاريخ",
     "signEmployer": "اعتماد صاحب العمل / الموارد البشرية",
-    "officialLinkLabel": "المرجع الرسمي (MoHRE)"
+    "officialLinkLabel": "المرجع الرسمي (MoHRE)",
+    "shareApp": "شارك هذا التطبيق"
   }
 };
 
@@ -8853,6 +8856,20 @@ if (shareBtn) {
 
 syncFormFromState();
 translate();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>

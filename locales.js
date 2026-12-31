@@ -109,7 +109,8 @@ const messages = {
     "guideRules3": "<strong>2-Year Cap &amp; Privacy:</strong> Total gratuity cannot exceed <strong>2 years of total wage</strong> (Art. 51(6)). All calculations run <strong>100% locally</strong> with zero server uploads.",
     "signEmployee": "Employee Signature / Date",
     "signEmployer": "Employer / HR Verification",
-    "officialLinkLabel": "MoHRE Official Reference"
+    "officialLinkLabel": "MoHRE Official Reference",
+    "shareApp": "Share this app"
   },
   "ar": {
     "name": "العربية",
@@ -218,7 +219,8 @@ const messages = {
     "guideRules3": "<strong>سقف السنتين والخصوصية:</strong> لا يتجاوز الإجمالي أجر سنتين (المادة 51/6). تجري جميع الحسابات <strong>محليًا 100%</strong> دون رفع أي بيانات.",
     "signEmployee": "توقيع الموظف / التاريخ",
     "signEmployer": "اعتماد صاحب العمل / الموارد البشرية",
-    "officialLinkLabel": "المرجع الرسمي (MoHRE)"
+    "officialLinkLabel": "المرجع الرسمي (MoHRE)",
+    "shareApp": "شارك هذا التطبيق"
   }
 };
 
