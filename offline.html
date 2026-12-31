@@ -771,6 +771,27 @@ footer a, summary { color: var(--accent); }
   .hero-actions button { padding: 8px 10px; font-size: 0.88rem; white-space: nowrap; }
 }
 
+
+/* Mobile 44px tap-target guardrail (WCAG / Verify Web App smoke) */
+@media (max-width: 860px) {
+  button,
+  select,
+  input[type="number"],
+  input[type="text"],
+  input[type="date"],
+  .icon-btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-sm,
+  .chip,
+  .chip-btn,
+  .chip-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 @media print {
   @page { size: A4; margin: 14mm; }
   body {
@@ -1112,7 +1133,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
